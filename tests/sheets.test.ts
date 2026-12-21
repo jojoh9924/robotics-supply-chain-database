@@ -133,3 +133,59 @@ test('failed first read shows a flagged backup, then recovers and preserves live
   )
   assert.equal(sourceError({ response: { status: 403 } }).reason, 'permissions')
 })
+
+test('shared reader keeps physical row numbers, skips freeze bars and resolves Google rich links', async (t) => {
+  const previous = process.env
+  const original = instance.defaults.fetchImplementation
+  process.env = {
+    ...previous,
+    GOOGLE_SHEET_ID: 'test',
+    GOOGLE_SHEETS_ACCESS: 'shared',
+  }
+  t.after(() => {
+    process.env = previous
+    instance.defaults.fetchImplementation = original
+  })
+  const manifest = tabs
+    .map(
+      (name, i) =>
+        `items.push({name: "${name}", pageUrl: "https://example.invalid/", gid: "${i}"});`,
+    )
+    .join('')
+  let fail = false
+  instance.defaults.fetchImplementation = async (input, init) => {
+    const url = new URL(String(input))
+    assert.equal(url.origin, 'https://docs.google.com')
+    assert.equal(new Headers(init?.headers).has('authorization'), false)
+    if (!url.searchParams.has('gid'))
+      return new Response('<html><script>' + manifest + '</script></html>')
+    const gid = Number(url.searchParams.get('gid'))
+    const tab = tabs[gid]
+    const lines = table(tab)
+    if (tab === 'Companies')
+      lines[1][1] =
+        '<a href="https://www.google.com/url?q=https%3A%2F%2Fexample.org%2Fdoc%23page%3D9&amp;sa=D">A &amp; B</a>'
+    const rows = lines.map((cells, n) => {
+      const index = n ? 7 : 4
+      return `<tr><th id="${gid}R${index}">${index + 1}</th><td></td><td class="freezebar-cell"></td>${cells.map((c) => '<td>' + c + '</td>').join('')}</tr>`
+    })
+    if (fail && tab === 'Metrics') return new Response('<html></html>')
+    return new Response('<html><table>' + rows.join('') + '</table></html>')
+  }
+  const read = cache(load)
+  const result = await read()
+  assert.equal(result.last?.mode, 'Live')
+  assert.equal(result.last?.book.Companies[0].v.name, 'A & B')
+  assert.equal(
+    result.last?.book.Companies[0].v.website,
+    'https://example.org/doc#page=9',
+  )
+  assert.match(
+    editUrl(result.last!, 'Companies', 'C1', 'test'),
+    /gid=0&range=8:8/,
+  )
+  fail = true
+  const retry = await read(true)
+  assert.equal(retry.stale, true)
+  assert.equal(retry.last, result.last)
+})

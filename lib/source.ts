@@ -1,3 +1,4 @@
+import { readSharedSheet } from './shared-sheet'
 import { stat } from 'node:fs/promises'
 import { Workbook, ValueType, type Cell } from 'exceljs'
 import { format } from 'ssf'
@@ -62,6 +63,7 @@ export async function load() {
   try {
     const access = process.env.GOOGLE_SHEETS_ACCESS || 'api'
     if (access === 'api') return await readApi(id)
+    if (access === 'shared') return await readSharedSheet(id)
     if (access !== 'link') throw new SourceError('config')
     const bytes = await downloadExport(id)
     return await parseExport(bytes)
