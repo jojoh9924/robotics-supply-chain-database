@@ -1,0 +1,526 @@
+import { useState, useMemo, Fragment } from 'react'
+import {
+  useReactTable,
+  getCoreRowModel,
+  getSortedRowModel,
+  type ColumnDef,
+} from '@tanstack/react-table'
+import {
+  Building2,
+  Boxes,
+  Earth,
+  Waypoints,
+  Search,
+  ChevronDown,
+  ChevronRight,
+  SlidersHorizontal,
+  Columns3,
+  ArrowUp,
+  ArrowDown,
+  X,
+  ArrowRight,
+  Network,
+  Layers3,
+} from 'lucide-react'
+import {
+  cards,
+  colors,
+  columns,
+  defaults,
+  filters,
+  type Column,
+  type Filter,
+} from '@/lib/config'
+import {
+  clear,
+  flow,
+  keys,
+  list,
+  model,
+  summary,
+  type Result,
+} from '@/lib/research'
+import { unique } from '@/lib/schema'
+import { Avatar, CompanyLink, Menu, useApp } from './shared'
+import { Button } from './ui/button'
+import { RelationshipDetails } from './Evidence'
+const icons = [Building2, Boxes, Earth, Waypoints]
+export function SummaryCards({ rows }: { rows: Result[] }) {
+  const counts = summary(rows)
+  const descriptions = [
+    'Distinct companies in view',
+    'Across ' + counts[4] + ' supply chain layers',
+    counts[5] + ' with unknown HQ',
+    counts[6] + ' confirmed in production',
+  ]
+  return (
+    <section className="cards">
+      {cards.map((title, i) => {
+        const Icon = icons[i]
+        return (
+          <div className="panel card" key={title}>
+            <div className="cardlabel">{title}</div>
+            <span className="staticon">
+              <Icon size={20} />
+            </span>
+            <strong>{counts[i]}</strong>
+            <p>{descriptions[i]}</p>
+          </div>
+        )
+      })}
+    </section>
+  )
+}
+const columnKeys = Object.keys(columns) as Column[]
+function Picker({
+  fields,
+  searchable = false,
+}: {
+  fields: Filter[]
+  searchable?: boolean
+}) {
+  const { db, s, set } = useApp()
+  const [q, search] = useState('')
+  return (
+    <div className="picker">
+      {searchable && (
+        <input
+          placeholder="Find a layer or component"
+          aria-label="Find a layer or component"
+          value={q}
+          onChange={(e) => search(e.target.value)}
+        />
+      )}
+      <div className="options">
+        {fields.map((k) => {
+          const options = db
+            .options(k, s)
+            .filter((x) =>
+              db.title(k, x).toLowerCase().includes(q.toLowerCase()),
+            )
+          return (
+            <fieldset key={k}>
+              <legend>{filters[k]}</legend>
+              {options.length === 0 && <small>No matching options</small>}
+              {options.map((x) => {
+                const values = list(s[k]),
+                  active = values.includes(x)
+                return (
+                  <label key={x}>
+                    <input
+                      type="checkbox"
+                      checked={active}
+                      onChange={() => {
+                        const next = {
+                          ...s,
+                          [k]: (active
+                            ? values.filter((y) => y !== x)
+                            : values.concat(x)
+                          ).join('|'),
+                        }
+                        set({ ...db.valid(next), [k]: next[k] })
+                      }}
+                    />
+                    {db.title(k, x)}
+                  </label>
+                )
+              })}
+            </fieldset>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+export function FilterBar({ total }: { total: number }) {
+  const { db, s, set } = useApp()
+  const chips = keys.flatMap((k) => list(s[k]).map((value) => ({ k, value })))
+  const hidden = list(s.hide || defaults.hidden.join('|'))
+  return (
+    <div className="panel toolbar">
+      <div className="tools">
+        <label className="search">
+          <Search size={17} />
+          <input
+            type="search"
+            placeholder="Search company, ticker, product or model"
+            aria-label="Search company, ticker, product or model"
+            value={s.q || ''}
+            onChange={(e) => set({ q: e.target.value })}
+          />
+        </label>
+        <Menu
+          trigger={
+            <Button>
+              <Layers3 />
+              Supply chain
+              <ChevronDown />
+            </Button>
+          }
+        >
+          <Picker fields={['group', 'layer', 'category']} searchable />
+        </Menu>
+        <Menu
+          trigger={
+            <Button>
+              HQ country
+              <ChevronDown />
+            </Button>
+          }
+        >
+          <Picker fields={['hq']} />
+        </Menu>
+        <Menu
+          trigger={
+            <Button>
+              <SlidersHorizontal />
+              More filters
+            </Button>
+          }
+        >
+          <Picker fields={['make', 'type', 'status']} />
+        </Menu>
+        <span className="total" aria-live="polite">
+          <b>{total}</b> of {db.all.length} Core companies
+        </span>
+        <Menu
+          trigger={
+            <Button
+              aria-label="Choose columns"
+              title="Choose columns"
+              size="icon"
+            >
+              <Columns3 />
+            </Button>
+          }
+        >
+          <fieldset>
+            <legend>Visible columns</legend>
+            {columnKeys.slice(1).map((k) => (
+              <label key={k}>
+                <input
+                  type="checkbox"
+                  checked={!hidden.includes(k)}
+                  onChange={() =>
+                    set({
+                      hide: (hidden.includes(k)
+                        ? hidden.filter((x) => x !== k)
+                        : hidden.concat(k)
+                      ).join('|'),
+                    })
+                  }
+                />
+                {columns[k]}
+              </label>
+            ))}
+          </fieldset>
+        </Menu>
+      </div>
+      {(chips.length > 0 || s.q) && (
+        <div className="chips">
+          {chips.map(({ k, value }) => (
+            <button
+              className="chip"
+              key={k + value}
+              onClick={() =>
+                set({
+                  [k]: list(s[k])
+                    .filter((x) => x !== value)
+                    .join('|'),
+                })
+              }
+            >
+              {db.title(k, value)}
+              <X size={13} />
+            </button>
+          ))}
+          <button className="link" onClick={() => set(clear)}>
+            Clear all
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+function ExpandedRow({ c }: { c: Result }) {
+  const { db, set } = useApp()
+  const ends = [0, 1].map((i) =>
+    unique(c.links.map((l) => flow(l)[i]).filter((id) => id !== c.id)),
+  )
+  return (
+    <div className="expanded">
+      <div className="flex items-center gap-3 flex-wrap">
+        <b>{c.name}</b>
+        <span>
+          {c.hq || 'HQ unknown'} · {c.date || 'Date unknown'}
+        </span>
+        <button
+          className="link ml-auto"
+          onClick={() => set({ view: 'Network', focus: c.id }, true)}
+        >
+          <Network size={15} />
+          Explore network
+        </button>
+      </div>
+      <p>{c.why}</p>
+      <div className="diagram">
+        {['Upstream', 'Selected company', 'Downstream'].map((text, i) => (
+          <Fragment key={text}>
+            {i !== 0 && <ArrowRight size={17} />}
+            <div>
+              <small>{text}</small>
+              {i === 1 ? (
+                <b>{c.name}</b>
+              ) : ends[i / 2].length ? (
+                ends[i / 2].map((id) => <CompanyLink key={id} id={id} />)
+              ) : (
+                'No documented links'
+              )}
+            </div>
+          </Fragment>
+        ))}
+      </div>
+      <div className="preview">
+        <section>
+          <h3>Products and layers</h3>
+          {!c.roles.length && 'No roles recorded'}
+          {c.roles.map((r) => (
+            <p key={r.id}>
+              <b>{r.v.product || 'Unknown'}</b> · {db.title('layer', r.layer)} /{' '}
+              {db.title('category', r.category)}
+            </p>
+          ))}
+        </section>
+        <section>
+          <h3>Relationship evidence</h3>
+          {c.links.map((r) => (
+            <RelationshipDetails key={r.id} r={r} />
+          ))}
+          {c.limited && (
+            <p>Limited coverage · some endpoints are outside the directory.</p>
+          )}
+          {!c.links.length && (
+            <p>No documented links in view. Other dependencies may exist.</p>
+          )}
+        </section>
+      </div>
+    </div>
+  )
+}
+const formatter = new Intl.DateTimeFormat('en-US', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
+export function CompanyTable({ rows }: { rows: Result[] }) {
+  const { s, set, db } = useApp()
+  const sort = s.sort || defaults.sort,
+    desc = sort.startsWith('-'),
+    column = sort.replace(/^-/, '')
+  const defs = useMemo<ColumnDef<Result>[]>(
+    () =>
+      columnKeys.map((k) => ({
+        id: k,
+        accessorFn: (r) => r[k],
+        sortingFn: k === 'count' ? 'basic' : 'text',
+      })),
+    [],
+  )
+  // TanStack owns row memoization.
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const table = useReactTable({
+    autoResetPageIndex: false,
+    data: rows,
+    columns: defs,
+    state: {
+      sorting: [{ id: column, desc }],
+      columnVisibility: Object.fromEntries(
+        list(s.hide)
+          .filter((k) => k !== 'name')
+          .map((k) => [k, false]),
+      ),
+    },
+    getRowId: (r) => r.id,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+  })
+  function render(c: Result, k: Column) {
+    switch (k) {
+      case 'name':
+        return (
+          <div className="entity">
+            <button
+              aria-label={'Expand ' + c.name}
+              aria-expanded={s.expand === c.id}
+              onClick={() => set({ expand: s.expand === c.id ? '' : c.id })}
+            >
+              <ChevronRight size={15} />
+            </button>
+            <Avatar name={c.name} />
+            <button
+              className="company"
+              onClick={() => set({ company: c.id }, true)}
+              title={c.name}
+            >
+              {c.name}
+            </button>
+            {c.record.v.ticker && (
+              <span className="ticker">{c.record.v.ticker}</span>
+            )}
+          </div>
+        )
+      case 'layer': {
+        const color =
+          colors[
+            Math.max(
+              0,
+              db.b.Layers.findIndex((l) => l.id === c.layerIds[0]),
+            ) % colors.length
+          ]
+        return c.layer ? (
+          <div className="flex gap-1 items-center">
+            <span
+              className="layer"
+              style={{ color, background: color + '10' }}
+              title={c.layer}
+            >
+              <i />
+              {c.layer}
+            </span>
+            {c.layerIds.length > 1 && (
+              <button className="more" onClick={() => set({ expand: c.id })}>
+                +{c.layerIds.length - 1}
+              </button>
+            )}
+          </div>
+        ) : (
+          '—'
+        )
+      }
+      case 'count':
+        return (
+          <button
+            className={c.count ? 'connections' : 'unknown'}
+            title={
+              c.limited
+                ? 'Limited coverage · other connections outside directory'
+                : 'Explore network'
+            }
+            onClick={() => set({ focus: c.id, view: 'Network' }, true)}
+          >
+            {c.count ? (
+              <>
+                <Waypoints size={15} />
+                {c.count}
+              </>
+            ) : (
+              'No documented links'
+            )}
+            {c.limited && <sup aria-label="Limited coverage">*</sup>}
+          </button>
+        )
+      case 'date':
+        return c.date ? formatter.format(new Date(c.date)) : '—'
+      case 'product':
+        return (
+          c.product ||
+          unique(c.links.flatMap((r) => [r.v.product, model(r)])).join(', ') ||
+          '—'
+        )
+      default:
+        return c[k] || '—'
+    }
+  }
+  return (
+    <div className="panel tablebox" id="results">
+      <table>
+        <thead>
+          <tr>
+            {table.getVisibleLeafColumns().map(({ id }) => (
+              <th
+                key={id}
+                className={id}
+                aria-sort={
+                  column === id ? (desc ? 'descending' : 'ascending') : 'none'
+                }
+              >
+                <button
+                  onClick={() =>
+                    set({ sort: (column === id && !desc ? '-' : '') + id })
+                  }
+                >
+                  {columns[id as Column]}
+                  {column === id ? (
+                    desc ? (
+                      <ArrowDown />
+                    ) : (
+                      <ArrowUp />
+                    )
+                  ) : (
+                    <ChevronDown className="hoverSort" />
+                  )}
+                </button>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {table.getRowModel().rows.map((row) => {
+            const c = row.original
+            return (
+              <Fragment key={c.id}>
+                <tr className={s.expand === c.id ? 'open' : ''}>
+                  {row.getVisibleCells().map(({ column: { id } }) => (
+                    <td
+                      key={id}
+                      className={id}
+                      title={
+                        id === 'product' || id === 'why' ? c[id] : undefined
+                      }
+                    >
+                      {render(c, id as Column)}
+                    </td>
+                  ))}
+                </tr>
+                {s.expand === c.id && (
+                  <tr>
+                    <td
+                      colSpan={row.getVisibleCells().length}
+                      className="detail"
+                    >
+                      <ExpandedRow c={c} />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            )
+          })}
+        </tbody>
+      </table>
+      {!rows.length && (
+        <div className="empty">
+          No companies match.{' '}
+          <button className="link" onClick={() => set(clear)}>
+            Clear all filters
+          </button>
+        </div>
+      )}
+      <footer>
+        * Limited coverage. Connections show Core counterparties only. Missing
+        links do not rule out dependencies.
+      </footer>
+    </div>
+  )
+}
+export function Directory() {
+  const { db, s } = useApp(),
+    rows = db.results(s)
+  return (
+    <>
+      <SummaryCards rows={rows} />
+      <FilterBar total={rows.length} />
+      <CompanyTable rows={rows} />
+    </>
+  )
+}
