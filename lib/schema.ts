@@ -126,6 +126,7 @@ export type Data = {
   synced: string
   snapshot?: string
   stale?: boolean
+  problem?: string
   limited: string[]
   analyst: boolean
 }

@@ -114,7 +114,7 @@ function Header({
                 year: 'numeric',
                 timeZone: 'UTC',
               })
-            : 'Synced · ' + new Date(data.synced).toLocaleTimeString()}
+            : data.mode + ' · ' + new Date(data.synced).toLocaleTimeString()}
         </span>
         <Button onClick={refresh} disabled={busy}>
           <RefreshCw className={busy ? 'animate-spin' : ''} />
@@ -220,8 +220,9 @@ function App({ client }: { client: QueryClient }) {
         <Header refresh={refresh} busy={refreshing} open={open} />
         {(error || db.data.stale) && (
           <div className="warning" role="alert">
-            Refresh failed · showing stale data from{' '}
-            {new Date(db.data.synced).toLocaleString()}
+            {db.data.problem || 'Refresh failed.'} Showing{' '}
+            {db.data.snapshot ? 'the saved snapshot' : 'stale data'} from{' '}
+            {new Date(db.data.snapshot || db.data.synced).toLocaleString()}
           </div>
         )}
         {s.view === 'Network' ? (

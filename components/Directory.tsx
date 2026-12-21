@@ -20,7 +20,6 @@ import {
   X,
   ArrowRight,
   Network,
-  Layers3,
 } from 'lucide-react'
 import {
   cards,
@@ -72,21 +71,35 @@ export function SummaryCards({ rows }: { rows: Result[] }) {
   )
 }
 const columnKeys = Object.keys(columns) as Column[]
+const directoryFilters = ['group', 'layer', 'category', 'hq'] as const
+function useToggleFilter() {
+  const { db, s, set } = useApp()
+  return (key: Filter, value: string) => {
+    const values = list(s[key])
+    const next = (
+      values.includes(value)
+        ? values.filter((v) => v !== value)
+        : values.concat(value)
+    ).join('|')
+    set({ ...db.valid({ ...s, [key]: next }), [key]: next })
+  }
+}
 function Picker({
   fields,
-  searchable = false,
+  searchLabel,
 }: {
   fields: Filter[]
-  searchable?: boolean
+  searchLabel?: string
 }) {
-  const { db, s, set } = useApp()
+  const { db, s } = useApp()
+  const toggle = useToggleFilter()
   const [q, search] = useState('')
   return (
     <div className="picker">
-      {searchable && (
+      {searchLabel && (
         <input
-          placeholder="Find a layer or component"
-          aria-label="Find a layer or component"
+          placeholder={searchLabel}
+          aria-label={searchLabel}
           value={q}
           onChange={(e) => search(e.target.value)}
         />
@@ -102,29 +115,16 @@ function Picker({
             <fieldset key={k}>
               <legend>{filters[k]}</legend>
               {options.length === 0 && <small>No matching options</small>}
-              {options.map((x) => {
-                const values = list(s[k]),
-                  active = values.includes(x)
-                return (
-                  <label key={x}>
-                    <input
-                      type="checkbox"
-                      checked={active}
-                      onChange={() => {
-                        const next = {
-                          ...s,
-                          [k]: (active
-                            ? values.filter((y) => y !== x)
-                            : values.concat(x)
-                          ).join('|'),
-                        }
-                        set({ ...db.valid(next), [k]: next[k] })
-                      }}
-                    />
-                    {db.title(k, x)}
-                  </label>
-                )
-              })}
+              {options.map((x) => (
+                <label key={x}>
+                  <input
+                    type="checkbox"
+                    checked={list(s[k]).includes(x)}
+                    onChange={() => toggle(k, x)}
+                  />
+                  {db.title(k, x)}
+                </label>
+              ))}
             </fieldset>
           )
         })}
@@ -134,6 +134,7 @@ function Picker({
 }
 export function FilterBar({ total }: { total: number }) {
   const { db, s, set } = useApp()
+  const toggle = useToggleFilter()
   const chips = keys.flatMap((k) => list(s[k]).map((value) => ({ k, value })))
   const hidden = list(s.hide || defaults.hidden.join('|'))
   return (
@@ -149,27 +150,26 @@ export function FilterBar({ total }: { total: number }) {
             onChange={(e) => set({ q: e.target.value })}
           />
         </label>
-        <Menu
-          trigger={
-            <Button>
-              <Layers3 />
-              Supply chain
-              <ChevronDown />
-            </Button>
-          }
-        >
-          <Picker fields={['group', 'layer', 'category']} searchable />
-        </Menu>
-        <Menu
-          trigger={
-            <Button>
-              HQ country
-              <ChevronDown />
-            </Button>
-          }
-        >
-          <Picker fields={['hq']} />
-        </Menu>
+        {directoryFilters.map((field) => (
+          <Menu
+            key={field}
+            trigger={
+              <Button className={s[field] ? 'filtered' : undefined}>
+                {filters[field]}
+                <ChevronDown />
+              </Button>
+            }
+          >
+            <Picker
+              fields={[field]}
+              searchLabel={
+                field === 'hq'
+                  ? undefined
+                  : 'Find a ' + filters[field].toLowerCase()
+              }
+            />
+          </Menu>
+        ))}
         <Menu
           trigger={
             <Button>
@@ -222,13 +222,7 @@ export function FilterBar({ total }: { total: number }) {
             <button
               className="chip"
               key={k + value}
-              onClick={() =>
-                set({
-                  [k]: list(s[k])
-                    .filter((x) => x !== value)
-                    .join('|'),
-                })
-              }
+              onClick={() => toggle(k, value)}
             >
               {db.title(k, value)}
               <X size={13} />
