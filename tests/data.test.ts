@@ -161,3 +161,18 @@ test('group, layer and subcategory work separately and narrow dependent choices'
     category: 'C1',
   })
 })
+
+test('local demo has a complete fictional directory, network and chart inputs', async () => {
+  const { demo } = await import('../lib/demo')
+  const { story } = await import('../lib/config')
+  const sample = demo()
+  assert.equal(sample.mode, 'Demo')
+  assert.deepEqual(sample.issues, [])
+  const db = research(project(sample))
+  assert.equal(db.all.length, 5)
+  assert.ok(db.all.every((c) => c.name.includes('Demo') && c.links.length))
+  for (const id of Object.values(story.metrics)) {
+    const metric = db.b.Metrics.find((r) => r.id === id)
+    assert.ok(metric?.v.value && Number.isFinite(Number(metric.v.value)))
+  }
+})

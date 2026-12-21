@@ -106,15 +106,17 @@ function Header({
           }
         >
           <i />
-          {data.snapshot
-            ? 'Snapshot · ' +
-              new Date(data.snapshot).toLocaleDateString('en-US', {
-                month: 'short',
-                day: 'numeric',
-                year: 'numeric',
-                timeZone: 'UTC',
-              })
-            : data.mode + ' · ' + new Date(data.synced).toLocaleTimeString()}
+          {data.mode === 'Demo'
+            ? 'Demo · Fictional data'
+            : data.snapshot
+              ? 'Snapshot · ' +
+                new Date(data.snapshot).toLocaleDateString('en-US', {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                  timeZone: 'UTC',
+                })
+              : data.mode + ' · ' + new Date(data.synced).toLocaleTimeString()}
         </span>
         <Button onClick={refresh} disabled={busy}>
           <RefreshCw className={busy ? 'animate-spin' : ''} />

@@ -1,4 +1,5 @@
 import { readSharedSheet } from './shared-sheet'
+import { existsSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { Workbook, ValueType, type Cell } from 'exceljs'
 import { format } from 'ssf'
@@ -57,8 +58,16 @@ function gridsFrom(workbook: Workbook) {
 
 const workbookPath = () => process.env.WORKBOOK_PATH || 'private/research.xlsx'
 
+// Choose only at startup. A failed research read must never switch to demo data.
+const localDemo =
+  process.env.NODE_ENV === 'development' &&
+  !process.env.GOOGLE_SHEET_ID &&
+  !process.env.WORKBOOK_PATH &&
+  !existsSync(workbookPath())
+
 export async function load() {
   const id = sheetId()
+  if (!id && localDemo) return (await import('./demo')).demo()
   if (!id) return snapshot(workbookPath())
   try {
     const access = process.env.GOOGLE_SHEETS_ACCESS || 'api'

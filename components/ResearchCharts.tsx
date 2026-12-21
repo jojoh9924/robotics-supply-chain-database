@@ -18,7 +18,26 @@ import { download, useApp } from './shared'
 import { Metric, Sources } from './Evidence'
 import { Button } from './ui/button'
 
-function exportChart(index: number) {
+function chartContent(demo: boolean) {
+  if (!demo) return story
+  const captions = [
+    'Cart B charges in ten minutes. Cart A needs thirty.',
+    'Over a full day, Cart B could run for 3.2 more hours than Cart A.',
+    'Ten extra minutes of waiting per cycle erase Cart B’s advantage.',
+  ]
+  return {
+    ...story,
+    title: 'Demo · How much time could faster charging save?',
+    charts: story.charts.map((chart, i) => ({
+      ...chart,
+      title: 'Demo · ' + chart.title,
+      caption: captions[i],
+      period: 'Fictional scenario',
+    })),
+  }
+}
+
+function exportChart(index: number, demo: boolean) {
   const svg = document.querySelector(
     '#chart' + index + ' svg.recharts-surface',
   ) as SVGSVGElement
@@ -33,7 +52,7 @@ function exportChart(index: number) {
   copy.setAttribute('height', '240')
   copy.setAttribute('viewBox', '0 0 ' + width + ' 226')
   root.appendChild(copy)
-  const chart = story.charts[index]
+  const chart = chartContent(demo).charts[index]
   function add(text: string, y: number, size = 14) {
     const el = document.createElementNS(svg.namespaceURI, 'text')
     el.setAttribute('x', '20')
@@ -57,7 +76,7 @@ function exportChart(index: number) {
     ?.forEach((line, i) => add(line, 335 + i * 19))
   add('Source · ' + chart.refs.map((k) => story.metrics[k]).join(', '), 418, 12)
   download(
-    'digit-' + (index + 1) + '.svg',
+    (demo ? 'demo-' : 'digit-') + (index + 1) + '.svg',
     new XMLSerializer().serializeToString(root),
     'image/svg+xml',
   )
@@ -65,6 +84,10 @@ function exportChart(index: number) {
 const palette = ['#2965d9', '#0c998d']
 export default function ResearchCharts() {
   const { db } = useApp(),
+    demo = db.data.mode === 'Demo',
+    content = chartContent(demo),
+    first = demo ? 'Cart A' : 'Digit 4',
+    second = demo ? 'Cart B' : 'Digit 5',
     metrics = lookup(db.b.Metrics)
   const entries = Object.entries(story.metrics)
   const nums = Object.fromEntries(
@@ -76,7 +99,7 @@ export default function ResearchCharts() {
   if (Object.values(nums).some((v) => !Number.isFinite(v)))
     return (
       <div className="panel empty">
-        Digit metrics missing or nonnumeric ·{' '}
+        Story metrics missing or nonnumeric ·{' '}
         {entries
           .filter(([k]) => !Number.isFinite(nums[k]))
           .map(([, id]) => id)
@@ -86,12 +109,12 @@ export default function ResearchCharts() {
   const round = (v: number) => Math.round(v * 100) / 100
   const data: Record<string, string | number>[][] = [
     [
-      { name: 'Digit 4 · calculated', Run: nums.run4, Charge: nums.charge4 },
-      { name: 'Digit 5 · target', Run: nums.run5, Charge: nums.charge5 },
+      { name: first + ' · calculated', Run: nums.run4, Charge: nums.charge4 },
+      { name: second + ' · target', Run: nums.run5, Charge: nums.charge5 },
     ],
     [
-      { name: 'Digit 4', Hours: round(nums.ceiling4) },
-      { name: 'Digit 5', Hours: round(nums.ceiling5) },
+      { name: first, Hours: round(nums.ceiling4) },
+      { name: second, Hours: round(nums.ceiling5) },
     ],
     [
       { name: 0, Hours: round(nums.ceiling5) },
@@ -101,8 +124,8 @@ export default function ResearchCharts() {
     ].sort((a, b) => a.name - b.name),
   ]
   const count = [
-    story.title,
-    ...story.charts.flatMap((c) => [c.title, c.caption]),
+    content.title,
+    ...content.charts.flatMap((c) => [c.title, c.caption]),
   ]
     .join(' ')
     .split(/\s+/).length
@@ -113,11 +136,11 @@ export default function ResearchCharts() {
   return (
     <section className="story">
       <div className="flex justify-between items-center gap-2">
-        <h2>{story.title}</h2>
+        <h2>{content.title}</h2>
         <small>{count} editorial words</small>
       </div>
       <div className="charts">
-        {story.charts.map((cfg, i) => {
+        {content.charts.map((cfg, i) => {
           const refs = cfg.refs.map((k) => metrics.get(story.metrics[k])!)
           const axes = (
             <>
@@ -150,13 +173,13 @@ export default function ResearchCharts() {
                   size="icon"
                   title="Export SVG"
                   aria-label={'Export ' + cfg.title}
-                  onClick={() => exportChart(i)}
+                  onClick={() => exportChart(i, demo)}
                 >
                   <Download />
                 </Button>
               </div>
               <small>
-                {cfg.unit} · {i === 0 ? period : cfg.period}
+                {cfg.unit} · {i === 0 && !demo ? period : cfg.period}
               </small>
               <div className="legend">
                 {cfg.series.map((key, n) => (
@@ -169,7 +192,7 @@ export default function ResearchCharts() {
                     – –{' '}
                     {i === 1
                       ? 'Target floor · ' + nums.floor + ' h'
-                      : 'Digit 4 ceiling · ' + nums.ceiling4 + ' h'}
+                      : first + ' ceiling · ' + nums.ceiling4 + ' h'}
                   </span>
                 )}
               </div>
@@ -233,15 +256,23 @@ export default function ResearchCharts() {
       </div>
       <details className="panel study">
         <summary>Methodology and limits</summary>
-        <p>
-          Daily ceiling = hours in a day × run minutes ÷ (run + charge +
-          additional idle minutes). The first chart uses the reported Digit 4
-          runtime and run-to-charge ratio to calculate minutes. Digit 5 values
-          are design targets. The last panel models waiting outside powered runs
-          with no energy loss. It connects workbook scenarios, not field
-          measurements. Compare accepted totes per scheduled robot-hour under
-          matched loads and docking conditions.
-        </p>
+        {demo ? (
+          <p>
+            All values are fictional. Daily run time equals 24 hours multiplied
+            by run minutes divided by the sum of run, charge and waiting minutes
+            per cycle.
+          </p>
+        ) : (
+          <p>
+            Daily ceiling = hours in a day × run minutes ÷ (run + charge +
+            additional idle minutes). The first chart uses the reported Digit 4
+            runtime and run-to-charge ratio to calculate minutes. Digit 5 values
+            are design targets. The last panel models waiting outside powered
+            runs with no energy loss. It connects workbook scenarios, not field
+            measurements. Compare accepted totes per scheduled robot-hour under
+            matched loads and docking conditions.
+          </p>
+        )}
       </details>
     </section>
   )

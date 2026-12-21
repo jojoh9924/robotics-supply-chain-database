@@ -2,11 +2,37 @@
 
 Private research directory built with Next.js App Router, TypeScript, React, Tailwind, shadcn-style Radix primitives, TanStack Query and Table, React Flow, ELK and Recharts. See [the analyst guide](GUIDE.md) for editing.
 
-## Run locally
+## Run on your computer
 
-Use Node 22.13+ or 24 and npm. From this directory, run `npm ci`. Choose a source below, then `npm run dev` and open port 3000. Use `npm run build` followed by `npm start` for production. Optional settings go in an untracked `.env.local`. See [.env.example](.env.example).
+Install [Node.js 24 LTS](https://nodejs.org/) with npm and [Git](https://git-scm.com/downloads). Anyone with access to this repository can run these commands in a terminal on Windows, macOS or Linux.
 
-- **Snapshot** is the default. Put an authorized Excel export in `private/research.xlsx` or set WORKBOOK_PATH. Keep the export private. Replace it atomically and click **Refresh data**. The date indicates file modification time in UTC, not a verified publication date. Excel formulas need saved results. The snapshot cannot identify live Google sheet IDs reliably, so edit links require shared or API mode.
+```sh
+git clone https://github.com/jojoh9924/robotics-supply-chain-database.git
+cd robotics-supply-chain-database
+npm ci
+npm run local
+```
+
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Keep the terminal running. Press **Ctrl+C** to stop. To start again, run `npm run local` from the project folder. For a different port, use `npm run local -- --port 3100` and open [http://127.0.0.1:3100](http://127.0.0.1:3100).
+
+The local server listens only on your computer. Each person runs their own copy. With no configured data source, the development server shows **Demo · Fictional data**. Try searching for Juniper, opening Network and exporting a chart from Story. The five fictional companies and sample charts require no Google account.
+
+## Connect authorized research
+
+The repository excludes the research data, spreadsheet ID and credentials. For an existing link-readable Google Sheet, create a file named `.env.local` beside `package.json` with these two lines. Replace the placeholder with the URL provided by the workbook owner.
+
+```dotenv
+GOOGLE_SHEET_ID=YOUR_GOOGLE_SHEETS_URL
+GOOGLE_SHEETS_ACCESS=shared
+```
+
+Alternatively, put an authorized Excel export in `private/research.xlsx`. Stop and restart the server after configuring a source. Check for **Live** or **Snapshot** in the header. Configured source failures never trigger the demo. Leave sharing permissions unchanged and keep your settings file private.
+
+## Other run modes and settings
+
+Use `npm run dev` for development with Next.js host defaults. For a production build, configure a research source, run `npm run build`, then `npm start -- --hostname 127.0.0.1 --port 3000`. Production requires real data. See [.env.example](.env.example) for available settings.
+
+- **Snapshot** works when no Google Sheet is configured. Put an authorized Excel export in `private/research.xlsx` or set WORKBOOK_PATH. Keep the export private. Replace it atomically and click **Refresh data**. The date indicates file modification time in UTC, not a verified publication date. Excel formulas need saved results. The snapshot cannot identify live Google sheet IDs reliably, so edit links require shared or API mode.
 - **Sheets API** is the default when GOOGLE_SHEET_ID is set. Enable Sheets API in the Google Cloud project. Use an identity already authorized to read the workbook via Application Default Credentials, or supply GOOGLE_SERVICE_ACCOUNT_JSON as a single-line server secret. Set GOOGLE_SHEET_ID to the ID between /d/ and /edit or the Sheets URL. For an already link-readable workbook, a server-side GOOGLE_SHEETS_API_KEY restricted to Sheets can be used instead. The key takes precedence over other credentials in API mode. Restart after changing secrets. Allow HTTPS to sheets.googleapis.com and the identity provider (typically oauth2.googleapis.com). The app requests read-only scope. Analysts need their own browser access for editing. Never publish the sheet, prefix secrets with NEXT_PUBLIC_, or commit exports.
 - **Shared Google Sheet** is the live mode used by this cloud preview. Set GOOGLE_SHEET_ID and `GOOGLE_SHEETS_ACCESS=shared` for a workbook already readable by link. Allow outbound HTTPS to docs.google.com. The server reads the tab index and seven named tables from Google's read-only HTML view, preserving row numbers and link targets. It never embeds the page or runs its scripts. The app only replaces the cached dataset after all seven reads succeed. These are separate requests, so refresh again after finishing a series of edits. This mode depends on Google's HTML layout. If the layout changes or the sheet becomes restricted, use the authenticated API mode. Leave sharing unchanged.
 - **Live export** works without API credentials only if the existing sharing settings already permit downloads by link. Set GOOGLE_SHEET_ID and GOOGLE_SHEETS_ACCESS=link. The server requests an XLSX from docs.google.com on each uncached read and checks Google download redirects. Allow the Sheets download host under googleusercontent.com if required. No sign-in cookies are forwarded. Export files lack stable Google tab IDs, so use shared or API mode for edit links. Do not make a private sheet public.
@@ -32,4 +58,4 @@ Use Node 22.13+ or 24 and npm. From this directory, run `npm ci`. Choose a sourc
 
 `lib/config.ts` controls columns, defaults, filter labels, palette, relationship styles and the story's stable metric selections and captions. Add fields in schema, derive searchable values and conditions in `lib/research.ts`, then render the column or picker in `components/Directory.tsx`. Update chart transformations in ResearchCharts if units or the argument change. Layout and breakpoints live in app/globals.css.
 
-Run `npm test` for fixtures and optional workbook regression tests, `npm run lint` and `npm run validate` for the selected data. Validation returns a nonzero status for quality findings even when records remain usable. The story requires the supplied Digit observations. The network uses named Core links only. Disruption paths are hypotheses limited to two tiers with matching product and version evidence. No category match implies a shared supplier.
+Run `npm test` for fixtures and optional workbook regression tests, `npm run lint` and `npm run validate` for the selected data. Validation returns a nonzero status for quality findings even when records remain usable. The research story requires the supplied Digit observations. The demo uses fictional carts and synthetic metrics from `lib/demo.ts`. The network uses named Core links only. Disruption paths are hypotheses limited to two tiers with matching product and version evidence. No category match implies a shared supplier.
