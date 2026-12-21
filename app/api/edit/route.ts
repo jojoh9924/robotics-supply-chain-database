@@ -1,3 +1,4 @@
+import { sheetId } from '@/lib/sheets'
 import { analyst } from '@/lib/auth'
 import { tabs } from '@/lib/schema'
 import { editUrl, load } from '@/lib/source'
@@ -13,7 +14,7 @@ export async function GET(req: Request) {
       await load(),
       tab,
       q.get('id') || '',
-      process.env.GOOGLE_SHEET_ID,
+      sheetId(),
     )
     return new Response(null, {
       status: 302,

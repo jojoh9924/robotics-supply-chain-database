@@ -1,7 +1,13 @@
 import { stat } from 'node:fs/promises'
 import { Workbook, ValueType, type Cell } from 'exceljs'
 import { format } from 'ssf'
-import { GoogleAuth } from 'google-auth-library'
+import {
+  downloadExport,
+  readApi,
+  sheetId,
+  sourceError,
+  SourceError,
+} from './sheets'
 import { parse, type Loaded, type Grid } from './adapter'
 import { tabs, norm, type Tab } from './schema'
 
@@ -21,6 +27,14 @@ function cellText(cell: Cell) {
 }
 export async function snapshot(file: string) {
   const workbook = await new Workbook().xlsx.readFile(file)
+  return parse(
+    gridsFrom(workbook),
+    'Snapshot',
+    (await stat(file)).mtime.toISOString(),
+  )
+}
+
+function gridsFrom(workbook: Workbook) {
   const grids: Grid[] = []
   workbook.eachSheet((sheet) => {
     if (!tabs.some((t) => norm(t) === norm(sheet.name))) return
@@ -37,80 +51,44 @@ export async function snapshot(file: string) {
     })
     grids.push({ name: sheet.name, rows, links })
   })
-  return parse(grids, 'Snapshot', (await stat(file)).mtime.toISOString())
+  return grids
 }
 
-type GoogleCell = {
-  formattedValue?: string
-  hyperlink?: string
-  textFormatRuns?: { format?: { link?: { uri?: string } } }[]
-  effectiveValue?: { numberValue?: number }
-  effectiveFormat?: { numberFormat?: { type?: string } }
+const workbookPath = () => process.env.WORKBOOK_PATH || 'private/research.xlsx'
+
+export async function load() {
+  const id = sheetId()
+  if (!id) return snapshot(workbookPath())
+  try {
+    const access = process.env.GOOGLE_SHEETS_ACCESS || 'api'
+    if (access === 'api') return await readApi(id)
+    if (access !== 'link') throw new SourceError('config')
+    const bytes = await downloadExport(id)
+    return await parseExport(bytes)
+  } catch (error) {
+    throw sourceError(error)
+  }
 }
-function googleText(cell: GoogleCell) {
-  const date = cell.effectiveValue?.numberValue
-  if (
-    date !== undefined &&
-    cell.effectiveFormat?.numberFormat?.type?.startsWith('DATE')
-  )
-    return new Date((date - 25569) * 86400000).toISOString().slice(0, 10)
-  return cell.formattedValue || ''
+
+export async function parseExport(bytes: Buffer) {
+  try {
+    const workbook = await new Workbook().xlsx.load(
+      Uint8Array.from(bytes).buffer,
+    )
+    return parse(gridsFrom(workbook), 'Live export')
+  } catch {
+    throw new SourceError('invalid')
+  }
 }
-type ResponseBook = {
-  sheets: {
-    properties: { sheetId: number; title: string }
-    data: { rowData?: { values?: GoogleCell[] }[] }[]
-  }[]
-}
-async function live(id: string) {
-  const credentials = process.env.GOOGLE_SERVICE_ACCOUNT_JSON
-  const auth = new GoogleAuth({
-    credentials: credentials ? JSON.parse(credentials) : undefined,
-    scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly'],
-  })
-  const url = new URL(
-    'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(id),
-  )
-  for (const t of tabs) url.searchParams.append('ranges', "'" + t + "'")
-  url.searchParams.set(
-    'fields',
-    'sheets(properties(sheetId,title),data(rowData(values(formattedValue,hyperlink,textFormatRuns(format(link)),effectiveValue(numberValue),effectiveFormat(numberFormat(type))))))',
-  )
-  const { data } = await auth.request<ResponseBook>({
-    url: url.href,
-    timeout: 20000,
-    retry: false,
-  })
-  return parse(
-    data.sheets.map((s) => ({
-      name: s.properties.title,
-      gid: s.properties.sheetId,
-      links: (s.data[0]?.rowData || []).map(
-        (r) =>
-          r.values?.map(
-            (cell) =>
-              cell.hyperlink ||
-              cell.textFormatRuns?.find((run) => run.format?.link?.uri)?.format
-                ?.link?.uri ||
-              '',
-          ) || [],
-      ),
-      rows: (s.data[0]?.rowData || []).map(
-        (r) => r.values?.map(googleText) || [],
-      ),
-    })),
-    'Live',
-  )
-}
-export function load() {
-  return process.env.GOOGLE_SHEET_ID
-    ? live(process.env.GOOGLE_SHEET_ID)
-    : snapshot(process.env.WORKBOOK_PATH || 'private/research.xlsx')
-}
-export function cache(reader: () => Promise<Loaded>) {
+
+export function cache(
+  reader: () => Promise<Loaded>,
+  fallback?: () => Promise<Loaded>,
+) {
   let last: Loaded | undefined,
     pending: Promise<Loaded> | undefined,
-    stale = false
+    stale = false,
+    problem: string | undefined
   return async (force = false) => {
     if (
       force ||
@@ -125,7 +103,7 @@ export function cache(reader: () => Promise<Loaded>) {
               last &&
               tabs.some((t) => last!.book[t].length && !data.book[t].length)
             )
-              throw Error('Empty tab')
+              throw new SourceError('invalid')
             return data
           })
           .finally(() => {
@@ -133,14 +111,25 @@ export function cache(reader: () => Promise<Loaded>) {
           })
         last = await pending
         stale = false
-      } catch {
+        problem = undefined
+      } catch (error) {
         stale = true
+        problem = sourceError(error).message
+        if (!last && fallback) {
+          const backup = await fallback().catch(() => undefined)
+          last ??= backup
+        }
       }
     }
-    return { last, stale }
+    return { last, stale, problem }
   }
 }
-export const read = cache(load)
+export const read = cache(
+  load,
+  process.env.GOOGLE_SHEET_ID && process.env.SHEETS_SNAPSHOT_FALLBACK === 'true'
+    ? () => snapshot(workbookPath())
+    : undefined,
+)
 export function editUrl(data: Loaded, tab: Tab, id: string, doc: string) {
   const meta = data.meta[tab]
   if (meta?.gid === undefined || !doc) throw Error('Live data required')

@@ -34,10 +34,10 @@ export function Analyst({
   const template = meta[tab].keys.map((k) => values[k] || '').join('\t')
   return (
     <Sheet title={quality ? 'Data quality' : 'Add record'} close={close}>
-      {db.data.mode === 'Snapshot' && (
+      {db.data.mode !== 'Live' && (
         <p>
-          Snapshot · row numbers refer to the imported file. Enable live sync
-          for edit links.
+          Row numbers refer to the export. Enable Sheets API access for edit
+          links.
         </p>
       )}
       {quality ? (
