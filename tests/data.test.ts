@@ -1,0 +1,139 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { fields, label, tabs, type Tab, type Row } from '../lib/schema'
+import { parse, project, type Grid } from '../lib/adapter'
+import { cache, editUrl, snapshot } from '../lib/source'
+import {
+  compare,
+  confirmed,
+  exposure,
+  flow,
+  research,
+  summary,
+} from '../lib/research'
+import { existsSync } from 'node:fs'
+
+function fixture() {
+  const grids = tabs.map((name, gid): Grid => ({
+    name,
+    gid,
+    rows: [[], ['Title'], [], [], ['', ...fields[name].map(label)]],
+  }))
+  function add(tab: Tab, v: Row['v']) {
+    grids
+      .find((g) => g.name === tab)!
+      .rows.push(['', ...fields[tab].map((k) => v[k] || '')])
+  }
+  add('Companies', {
+    company: 'X',
+    name: 'Main',
+    decision: ' CORE ',
+    next: 'Internal check',
+    hq: 'US',
+    date: '2026-02-30',
+  })
+  add('Companies', { company: 'W', name: 'Hidden', decision: 'Watch' })
+  add('Companies', { company: 'Y', name: 'Excluded', decision: 'Context' })
+  add('Relationships', { link: 'outside', from: 'X', to: 'Y' })
+  add('Metrics', { metric: 'M', company: 'X', value: '0' })
+  return { grids, add }
+}
+test('refresh additions, stable edits, role and link conjunction, atomic stale fallback', async () => {
+  const { grids, add } = fixture()
+  const read = cache(async () => parse(grids, 'Live'))
+  const first = (await read()).last!
+  const initial = project(first)
+  assert.deepEqual(initial.limited, ['X'])
+  assert.equal(initial.book.Metrics[0].v.value, '0')
+  assert.equal(initial.book.Companies.length, 1)
+  assert.doesNotMatch(JSON.stringify(initial), /Internal check|Hidden|Excluded/)
+  assert.equal(research(initial).results({}).length, 1)
+  assert.ok(first.issues.some((i) => i.message.includes('date')))
+  assert.equal(project(first, true).book.Companies[0].v.next, 'Internal check')
+  add('Companies', {
+    company: 'Z',
+    name: 'New',
+    decision: 'Core',
+    hq: 'United States',
+  })
+  add('Roles', {
+    role: 'P',
+    company: 'Z',
+    category: 'C',
+    make: 'buy',
+    product: 'Camera',
+    sources: 'E',
+  })
+  add('Roles', { role: 'P2', company: 'Z', category: 'D', make: 'make' })
+  add('Evidence', { evidence: 'E', finding: 'Attached' })
+  add('Relationships', {
+    link: 'A',
+    from: 'X',
+    to: 'Z',
+    type: 'supplies',
+    status: 'announced',
+    sources: 'E',
+  })
+  add('Relationships', {
+    link: 'B',
+    from: 'Z',
+    to: 'X',
+    type: 'deploys',
+    status: 'confirmed in production',
+  })
+  const next = research(project((await read(true)).last!))
+  assert.equal(next.b.Evidence[0].v.finding, 'Attached')
+  assert.deepEqual(summary(next.results({})), [2, 2, 1, 2, 0, 0, 1])
+  assert.deepEqual(next.options('make'), ['buy', 'make'])
+  assert.equal(next.results({ category: 'C', make: 'make' }).length, 0)
+  assert.equal(
+    next.results({ type: 'supplies', status: 'confirmed in production' })
+      .length,
+    0,
+  )
+  assert.equal(next.results({ q: 'Camera' })[0].id, 'Z')
+  const g = grids.find((g) => g.name === 'Relationships')!
+  g.rows[6][g.rows[4].indexOf(label('status'))] = 'confirmed in production'
+  for (const sheet of grids) {
+    sheet.rows.splice(5, Infinity, ...sheet.rows.slice(5).reverse())
+    sheet.rows.forEach((row) => row.reverse())
+  }
+  const changed = (await read(true)).last!
+  assert.match(editUrl(changed, 'Companies', 'X', 'test'), /range=9:9/)
+  assert.equal(summary(research(project(changed)).results({}))[6], 2)
+  grids.pop()
+  const failed = await read(true)
+  assert.equal(failed.stale, true)
+  assert.equal(failed.last, changed)
+})
+test(
+  'workbook joins and scope boundaries',
+  { skip: !existsSync('private/research.xlsx') },
+  async () => {
+    const data = await snapshot('private/research.xlsx')
+    const db = research(project(data))
+    const all = data.book.Relationships
+    const row = (id: string) => all.find((r) => r.id === id)!
+    assert.equal(confirmed(row('R063')), true)
+    assert.equal(confirmed(row('R029')), false)
+    assert.deepEqual(flow(row('R025')), ['C026', 'C028'])
+    assert.equal(
+      exposure(all, 'C027').indirect.some((r) => /Digit (v)?4/.test(r.v.model)),
+      false,
+    )
+    assert.deepEqual(compare(all, 'C002', 'C002', 'M20 Pro', 'X30 Pro'), [
+      ['C032'],
+      ['C001'],
+      ['C003'],
+    ])
+    assert.ok(db.all.every((c) => !/^https?:/.test(c.name + c.hq)))
+    assert.ok(
+      [row('R034'), row('R035')].every((r) => r.v.product.includes('RK3588')),
+    )
+    assert.ok(!db.all.some((c) => ['C002', 'C032'].includes(c.id)))
+    assert.ok(db.all.some((c) => !c.roles.length))
+    assert.ok(db.results({ q: 'AGLT' }).some((c) => c.id === 'C026'))
+    assert.equal(db.b.Metrics.find((r) => r.id === 'M104')?.v.value, '240')
+    console.log('Summary', summary(db.results({})))
+  },
+)
