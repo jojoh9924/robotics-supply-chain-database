@@ -137,3 +137,27 @@ test(
     console.log('Summary', summary(db.results({})))
   },
 )
+
+test('group, layer and subcategory work separately and narrow dependent choices', () => {
+  const { grids, add } = fixture()
+  for (const [group, layer, category] of [
+    ['Parts', 'A', 'C1'],
+    ['Parts', 'B', 'C2'],
+    ['Systems', 'D', 'C3'],
+  ]) {
+    add('Layers', { layer, group })
+    add('Categories', { category, layer })
+    add('Roles', { role: 'R' + category, company: 'X', category })
+  }
+  const db = research(project(parse(grids, 'Live')))
+  assert.deepEqual(db.options('layer', { group: 'Parts' }), ['A', 'B'])
+  assert.deepEqual(db.options('category', { layer: 'A' }), ['C1'])
+  assert.equal(db.results({ category: 'C3' })[0].matching.length, 1)
+  const selected = { group: 'Parts|Systems', layer: 'A|D', category: 'C1|C3' }
+  assert.equal(db.results(selected)[0].matching.length, 2)
+  assert.deepEqual(db.valid({ ...selected, group: 'Parts' }), {
+    group: 'Parts',
+    layer: 'A',
+    category: 'C1',
+  })
+})
