@@ -22,12 +22,11 @@ import {
   confirmed,
   compare,
   comparable,
-  exposure,
   type Research,
 } from '@/lib/research'
 import { Sheet, useApp, CompanyLink } from './shared'
 import { Button } from './ui/button'
-import { RelationshipDetails, Sources } from './Evidence'
+import { RelationshipDetails } from './Evidence'
 const engine = new ELK()
 function CompanySelect({
   value,
@@ -132,7 +131,6 @@ async function layout(
   db: Research,
   focus: string,
   rows: Row[],
-  indirect: Row[],
 ): Promise<Graph> {
   const ids = unique([focus, ...rows.flatMap(flow)])
   const nodes: Node[] = ids.map((id) => {
@@ -192,10 +190,7 @@ async function layout(
             <span className="truncate text-xs" title={model(r)}>
               {model(r)}
             </span>
-            <small style={{ color }}>
-              {indirect.includes(r) ? 'Plausible indirect · ' : ''}
-              {text}
-            </small>
+            <small style={{ color }}>{text}</small>
           </>
         ),
       },
@@ -242,22 +237,14 @@ async function layout(
   }
   return { nodes, edges }
 }
-function DependencyGraph({
-  focus,
-  rows,
-  indirect,
-}: {
-  focus: string
-  rows: Row[]
-  indirect: Row[]
-}) {
+function DependencyGraph({ focus, rows }: { focus: string; rows: Row[] }) {
   const { db, set } = useApp(),
     [graph, draw] = useState<Graph>(),
     [selected, select] = useState('')
   const flowApi = useReactFlow()
   useEffect(() => {
     let active = true
-    layout(db, focus, rows, indirect).then((g) => {
+    layout(db, focus, rows).then((g) => {
       if (active) {
         draw(g)
         requestAnimationFrame(() =>
@@ -268,7 +255,7 @@ function DependencyGraph({
     return () => {
       active = false
     }
-  }, [db, focus, rows, indirect, flowApi])
+  }, [db, focus, rows, flowApi])
   const current = rows.find((r) => r.id === selected)
   return (
     <>
@@ -335,18 +322,14 @@ export default function NetworkView() {
     [...db.all].sort((a, b) => b.links.length - a.links.length)[0]
   const id = c.id,
     direction = s.direction || 'Both',
-    mode = s.mode || 'Map'
+    mode = s.mode === 'Compare' ? 'Compare' : 'Relationships'
   const rows = useMemo(
     () => db.b.Relationships.filter((r) => !s.confirmed || confirmed(r)),
     [db, s.confirmed],
   )
-  const scenario = useMemo(() => exposure(rows, id), [rows, id])
   const shown = useMemo(
-    () =>
-      mode === 'Interruption'
-        ? [...scenario.direct, ...scenario.indirect]
-        : visible(rows, id, direction, !!s.tier),
-    [mode, scenario, rows, id, direction, s.tier],
+    () => visible(rows, id, direction, !!s.tier),
+    [rows, id, direction, s.tier],
   )
   return (
     <>
@@ -356,7 +339,7 @@ export default function NetworkView() {
             <ArrowLeft />
             Directory
           </Button>
-          {mode !== 'Compare' && (
+          {mode === 'Relationships' && (
             <CompanySelect
               label="Focused company"
               value={id}
@@ -364,7 +347,7 @@ export default function NetworkView() {
             />
           )}
           <div className="tabs">
-            {['Map', 'Compare', 'Interruption'].map((x) => (
+            {['Relationships', 'Compare'].map((x) => (
               <button
                 key={x}
                 aria-pressed={mode === x}
@@ -374,7 +357,7 @@ export default function NetworkView() {
               </button>
             ))}
           </div>
-          {mode === 'Map' && (
+          {mode === 'Relationships' && (
             <>
               <select
                 aria-label="Direction"
@@ -426,19 +409,6 @@ export default function NetworkView() {
         <Comparison id={id} rows={rows} />
       ) : (
         <>
-          {mode === 'Interruption' && (
-            <section className="panel study">
-              <h3>Six-month interruption · hypothetical</h3>
-              <p>{c.record.v.scenario || 'No scenario recorded.'}</p>
-              <Sources rows={[c.record]} />
-              <p>
-                Documented direct links · {scenario.direct.length} &nbsp; /
-                &nbsp; Plausible indirect links · {scenario.indirect.length}.
-                Paths stop without matching product and model revision.
-                Announcements indicate planned exposure only.
-              </p>
-            </section>
-          )}
           <section className="panel graph">
             <div className="legend">
               <b>
@@ -461,11 +431,7 @@ export default function NetworkView() {
             </div>
             {shown.length ? (
               <ReactFlowProvider>
-                <DependencyGraph
-                  focus={id}
-                  rows={shown}
-                  indirect={mode === 'Interruption' ? scenario.indirect : empty}
-                />
+                <DependencyGraph focus={id} rows={shown} />
               </ReactFlowProvider>
             ) : (
               <div className="empty">
@@ -490,4 +456,3 @@ export default function NetworkView() {
     </>
   )
 }
-const empty: Row[] = []
