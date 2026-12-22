@@ -161,6 +161,7 @@ main {
   gap: 3px;
 }
 .tabs button {
+  white-space: nowrap;
   padding: 0 13px;
   justify-content: center;
   height: 30px;
@@ -920,7 +921,8 @@ summary {
     width: 100%;
   }
   nav.tabs button {
-    flex: 1;
+    flex: 1 0 auto;
+    padding-inline: 4px;
   }
   .tablebox table:has(th.industryRole) {
     min-width: 610px;
@@ -1066,6 +1068,15 @@ summary {
   .tabs button {
     font-size: 12px;
     padding: 0 6px;
+  }
+}
+@media (max-width: 480px) {
+  nav.tabs button svg {
+    display: none;
+  }
+  nav.tabs button {
+    padding-inline: 1px;
+    font-size: clamp(11px, 3.2vw, 12px);
   }
 }
 @media (max-width: 390px) {

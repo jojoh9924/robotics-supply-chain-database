@@ -9,6 +9,7 @@ import dynamic from 'next/dynamic'
 import {
   RefreshCw,
   Table2,
+  Workflow,
   Map as MapIcon,
   Network,
   Plus,
@@ -24,6 +25,9 @@ import { Directory } from '@/components/Directory'
 import { CompanyDrawer } from '@/components/Evidence'
 import { Analyst } from '@/components/Analyst'
 const loading = () => <div className="panel empty">Loading view…</div>
+const SupplyChain = dynamic(() => import('@/components/SupplyChain'), {
+  loading,
+})
 const NetworkView = dynamic(() => import('@/components/Network'), {
   ssr: false,
   loading,
@@ -79,8 +83,8 @@ function useUrl() {
   }, [])
   return { s, set }
 }
-const views = ['Directory', 'Network', 'Map'],
-  icons = [Table2, Network, MapIcon]
+const views = ['Directory', 'Supply Chain', 'Network', 'Map'],
+  icons = [Table2, Workflow, Network, MapIcon]
 function Header({
   refresh,
   busy,
@@ -229,7 +233,9 @@ function App({ client }: { client: QueryClient }) {
             {new Date(db.data.snapshot || db.data.synced).toLocaleString()}
           </div>
         )}
-        {s.view === 'Network' ? (
+        {s.view === 'Supply Chain' ? (
+          <SupplyChain />
+        ) : s.view === 'Network' ? (
           <NetworkView />
         ) : s.view === 'Map' ? (
           <MapView />

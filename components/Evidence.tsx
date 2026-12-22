@@ -283,8 +283,6 @@ export function CompanyDrawer({ c, close }: { c: Company; close: () => void }) {
               <p>{v.why}</p>
             </>
           )}
-          <h3>Robotics exposure</h3>
-          <p>{v.exposure || 'Unknown'}</p>
           <Sources rows={[c.record]} />
           <h3>Annual revenue (USD)</h3>
           <p>{revenueDetail(c.revenue)}</p>

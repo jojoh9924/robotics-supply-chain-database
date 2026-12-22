@@ -4,6 +4,7 @@ import { fields, label, tabs, type Tab, type Row } from '../lib/schema'
 import { parse, project, type Grid } from '../lib/adapter'
 import { cache, editUrl, snapshot } from '../lib/source'
 import { revenueDetail, revenueLabel } from '../lib/revenue'
+import { supplyChain } from '../lib/supply-chain'
 import {
   compare,
   confirmed,
@@ -39,6 +40,51 @@ function fixture() {
   add('Metrics', { metric: 'M', company: 'X', value: '0' })
   return { grids, add }
 }
+test('supply chain groups count distinct Core companies across roles and layers', () => {
+  const { grids, add } = fixture()
+  const read = () => supplyChain(research(project(parse(grids))))
+  assert.equal(read().unassigned.companies.length, 1)
+  add('Companies', { company: 'Z', name: 'Another', decision: 'Core' })
+  add('Companies', { company: 'U', name: 'Unmapped', decision: 'Core' })
+  add('Layers', { layer: 'B', group: 'Parts', layerName: 'Motors' })
+  add('Layers', { layer: 'A', group: 'Parts', layerName: 'Drives' })
+  add('Layers', { layer: 'F', group: 'Assembly', layerName: 'Robots' })
+  add('Layers', { layer: 'G', group: 'Assembly', layerName: 'Tools' })
+  add('Categories', { category: 'D', layer: 'A' })
+  add('Roles', { role: '1', company: 'X', layer: 'B' })
+  add('Roles', { role: '2', company: 'X', layer: 'B' })
+  add('Roles', { role: '3', company: 'X', category: 'D' })
+  add('Roles', { role: '4', company: 'X', layer: 'F' })
+  add('Roles', { role: '5', company: 'Z', layer: 'B' })
+  add('Roles', { role: '6', company: 'U', layer: 'missing' })
+  add('Roles', { role: '7', company: 'W', layer: 'G' })
+  const chain = read()
+  assert.deepEqual(
+    chain.groups.map((g) => g.name),
+    ['Parts', 'Assembly'],
+  )
+  assert.deepEqual(
+    chain.groups[0].layers.map((l) => l.id),
+    ['B', 'A'],
+  )
+  assert.deepEqual(
+    chain.groups.map((g) => g.companies.length),
+    [2, 1],
+  )
+  assert.deepEqual(
+    chain.layers.map((l) => l.companies.length),
+    [2, 1, 1, 0],
+  )
+  assert.equal(chain.peak, 2)
+  assert.deepEqual(chain.memberships.get('X'), new Set(['B', 'A', 'F']))
+  assert.deepEqual(
+    chain.unassigned.companies.map((c) => c.id),
+    ['U'],
+  )
+  add('Roles', { role: '8', company: 'U', layer: 'G' })
+  assert.equal(read().unassigned.companies.length, 0)
+})
+
 test('annual revenue ranges include lower bounds and separate zero from missing data', () => {
   const { grids, add } = fixture()
   for (const revenue of [
