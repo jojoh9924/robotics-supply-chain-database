@@ -285,10 +285,6 @@ export function CompanyDrawer({ c, close }: { c: Company; close: () => void }) {
           <h3>Robotics exposure</h3>
           <p>{v.exposure || 'Unknown'}</p>
           <Sources rows={[c.record]} />
-          <div className="section">
-            <h3>Six-month interruption · analyst scenario</h3>
-            {v.scenario || 'No scenario recorded'}
-          </div>
           <p>Aliases · {v.alias || '—'}</p>
           <p>Parent · {v.parent || '—'}</p>
           <p>HQ as reported · {v.hq || '—'}</p>
