@@ -2,7 +2,9 @@
   "name": "robotics-supply-chain",
   "private": true,
   "scripts": {
+    "prelocal": "node scripts/ensure-dependencies.mjs",
     "local": "next dev --webpack --hostname 127.0.0.1",
+    "predev": "node scripts/ensure-dependencies.mjs",
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
