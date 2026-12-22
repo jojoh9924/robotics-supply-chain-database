@@ -12,7 +12,7 @@ export const defaults = { sort: 'name', hidden: [] as string[] }
 export const filters = {
   group: 'Group',
   layer: 'Layer',
-  category: 'Subcategory',
+  category: 'Component type',
   hq: 'HQ country',
   revenue: 'Annual revenue',
   make: 'Make or buy',

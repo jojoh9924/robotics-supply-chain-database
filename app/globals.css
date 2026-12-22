@@ -876,11 +876,16 @@ summary {
     justify-self: end;
   }
 }
-@media (max-width: 1000px) {
+@media (max-width: 1050px) {
   .tools .btn:not(.icon) {
     padding-inline: 5px;
     gap: 4px;
     font-size: 12px;
+    white-space: normal;
+    line-height: 1.15;
+  }
+  .tools .btn svg {
+    flex-shrink: 0;
   }
   .tools .btn:not(.icon) svg:first-child:not(:last-child),
   .annualPrefix {
