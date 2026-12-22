@@ -15,6 +15,8 @@ npm run local
 
 Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Keep the terminal running. Press **Ctrl+C** to stop. To start again, run `npm run local` from the project folder. For a different port, use `npm run local -- --port 3100` and open [http://127.0.0.1:3100](http://127.0.0.1:3100).
 
+After a Git update, stop the server with **Ctrl+C** and restart it. Both `npm run local` and `npm run dev` check for missing dependencies and run `npm install --include=dev --no-save` only when needed. If you see a missing module error such as `d3-geo`, run `npm ci` in the project folder to reinstall the versions in the lockfile, then `npm run local`. This preserves your `.env.local` and private workbook.
+
 The local server listens only on your computer. Each person runs their own copy. With no configured data source, the development server shows **Demo · Fictional data**. Try searching for Juniper and opening Network or Map. The five fictional companies require no Google account.
 
 ## Connect authorized research
