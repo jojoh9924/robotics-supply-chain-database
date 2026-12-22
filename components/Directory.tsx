@@ -132,19 +132,29 @@ function Picker({
     </div>
   )
 }
-export function FilterBar({ total }: { total: number }) {
+export function FilterBar({
+  total,
+  showColumns = true,
+}: {
+  total: number
+  showColumns?: boolean
+}) {
   const { db, s, set } = useApp()
   const toggle = useToggleFilter()
   const chips = keys.flatMap((k) => list(s[k]).map((value) => ({ k, value })))
   const hidden = list(s.hide || defaults.hidden.join('|'))
   return (
-    <div className="panel toolbar">
+    <div className={showColumns ? 'panel toolbar' : 'panel toolbar mapToolbar'}>
       <div className="tools">
         <label className="search">
           <Search size={17} />
           <input
             type="search"
-            placeholder="Search company, ticker, product or model"
+            placeholder={
+              showColumns
+                ? 'Search company, ticker, product or model'
+                : 'Search company, product or address'
+            }
             aria-label="Search company, ticker, product or model"
             value={s.q || ''}
             onChange={(e) => set({ q: e.target.value })}
@@ -183,38 +193,40 @@ export function FilterBar({ total }: { total: number }) {
         <span className="total" aria-live="polite">
           <b>{total}</b> of {db.all.length} Core companies
         </span>
-        <Menu
-          trigger={
-            <Button
-              aria-label="Choose columns"
-              title="Choose columns"
-              size="icon"
-            >
-              <Columns3 />
-            </Button>
-          }
-        >
-          <fieldset>
-            <legend>Visible columns</legend>
-            {columnKeys.slice(1).map((k) => (
-              <label key={k}>
-                <input
-                  type="checkbox"
-                  checked={!hidden.includes(k)}
-                  onChange={() =>
-                    set({
-                      hide: (hidden.includes(k)
-                        ? hidden.filter((x) => x !== k)
-                        : hidden.concat(k)
-                      ).join('|'),
-                    })
-                  }
-                />
-                {columns[k]}
-              </label>
-            ))}
-          </fieldset>
-        </Menu>
+        {showColumns && (
+          <Menu
+            trigger={
+              <Button
+                aria-label="Choose columns"
+                title="Choose columns"
+                size="icon"
+              >
+                <Columns3 />
+              </Button>
+            }
+          >
+            <fieldset>
+              <legend>Visible columns</legend>
+              {columnKeys.slice(1).map((k) => (
+                <label key={k}>
+                  <input
+                    type="checkbox"
+                    checked={!hidden.includes(k)}
+                    onChange={() =>
+                      set({
+                        hide: (hidden.includes(k)
+                          ? hidden.filter((x) => x !== k)
+                          : hidden.concat(k)
+                        ).join('|'),
+                      })
+                    }
+                  />
+                  {columns[k]}
+                </label>
+              ))}
+            </fieldset>
+          </Menu>
+        )}
       </div>
       {(chips.length > 0 || s.q) && (
         <div className="chips">

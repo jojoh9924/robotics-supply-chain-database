@@ -1,6 +1,6 @@
 # Robotics supply chain
 
-Private research directory built with Next.js App Router, TypeScript, React, Tailwind, shadcn-style Radix primitives, TanStack Query and Table, React Flow, ELK and Recharts. See [the analyst guide](GUIDE.md) for editing.
+Private research directory built with Next.js App Router, TypeScript, React, Tailwind, shadcn-style Radix primitives, TanStack Query and Table, React Flow, ELK and D3. See [the analyst guide](GUIDE.md) for editing.
 
 ## Run on your computer
 
@@ -15,7 +15,7 @@ npm run local
 
 Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Keep the terminal running. Press **Ctrl+C** to stop. To start again, run `npm run local` from the project folder. For a different port, use `npm run local -- --port 3100` and open [http://127.0.0.1:3100](http://127.0.0.1:3100).
 
-The local server listens only on your computer. Each person runs their own copy. With no configured data source, the development server shows **Demo · Fictional data**. Try searching for Juniper, opening Network and exporting a chart from Story. The five fictional companies and sample charts require no Google account.
+The local server listens only on your computer. Each person runs their own copy. With no configured data source, the development server shows **Demo · Fictional data**. Try searching for Juniper and opening Network or Map. The five fictional companies require no Google account.
 
 ## Connect authorized research
 
@@ -40,6 +40,16 @@ Use `npm run dev` for development with Next.js host defaults. For a production b
 - **Analyst access** is disabled until ANALYST_PASSWORD contains a random secret of at least 16 characters. Visit `/analyst` to sign in for eight hours. The server filters all subscription responses and verifies the signed cookie before allowing edit redirects. User-facing views only include Core records. Source quotations and narrative can mention external parties. Keep private commentary in Next check or unmapped columns. The base app grants read access to anyone who can reach it. Restrict the host to subscribers with private network access or upstream authentication. Require HTTPS and rate-limit sign-in before exposing it to a team.
 - **Vercel** can run the Node routes with a private project, deployment protection and the same live server variables. Use the Next.js preset with the repository root. Serverless files and in-memory caches are not shared across instances. Do not rely on a writable snapshot there.
 
+## Headquarters map
+
+Map plots one headquarters per Core company. It shares the Directory filters. Select a numbered cluster to see its companies and addresses, or select a company to open its profile. The crosshair locates an individual company. The location link opens OpenStreetMap.
+
+The server reads `Headquarters address` and `HQ country` from Companies. Optional decimal `HQ latitude` and `HQ longitude` take priority. The next choice is a cached building or street match for the exact address. Otherwise the app looks up the municipality locally and labels it a city estimate. Unmatched records remain in the list. Production sites are separate. Press **Refresh data** after changing addresses or coordinates.
+
+For a small, one-time import of **public business addresses only**, review the [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) and run `npm run geocode -- --public-addresses` on one authorized machine with the real source configured. This sends address text and country codes to nominatim.openstreetmap.org. It uses a single worker, spaces requests by at least 1.2 seconds, and caches hits and misses in ignored `private/geocodes.json`. Keep the cache private and reuse it. Do not schedule this command or use it for personal or confidential addresses. The app does not call the service on page loads or refresh. For ongoing or large imports, use coordinates from an approved provider in the sheet.
+
+The map uses [Natural Earth](https://www.naturalearthdata.com/) via world-atlas and [GeoNames](https://www.geonames.org/) city data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), normalized for address matching. Geocoding data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL.
+
 ## Data and customization
 
 `lib/source.ts` returns seven grids from the shared reader, one API request or one file. The one-minute process cache coalesces reads. POST to /api/data forces a reload. Invalid imports retain the last successful response within that process. A browser that loses the network retains its loaded data until navigation or reload. Live mode never silently falls back to a snapshot.
@@ -48,7 +58,7 @@ Use `npm run dev` for development with Next.js host defaults. For a production b
 
 | Tab | Key | Mapping |
 | --- | --- | --- |
-| Companies | Company ID | Name, decision, HQ and sites, listing, rationale, scenario and citations |
+| Companies | Company ID | Name, decision, HQ country, address, optional coordinates, sites, listing, rationale, scenario and citations |
 | Roles | Role ID | Company ID + Layer ID + Category ID, product, make or buy, scope |
 | Layers | Layer ID | Group and layer |
 | Categories | Category ID | Layer ID and subcategory. Screening is independent of eligibility |
@@ -56,6 +66,6 @@ Use `npm run dev` for development with Next.js host defaults. For a production b
 | Metrics | Metric ID | Company ID, segment, value, unit, basis, period, geography or denominator and calculation |
 | Evidence | Evidence ID | Linked IDs, source URL, locator, finding, limitations, dates and policy fields |
 
-`lib/config.ts` controls columns, defaults, filter labels, palette, relationship styles and the story's stable metric selections and captions. Add fields in schema, derive searchable values and conditions in `lib/research.ts`, then render the column or picker in `components/Directory.tsx`. Update chart transformations in ResearchCharts if units or the argument change. Layout and breakpoints live in app/globals.css.
+`lib/config.ts` controls columns, defaults, filter labels, palette and relationship styles. Add fields in schema, derive searchable values and conditions in `lib/research.ts`, then render the column or picker in `components/Directory.tsx`. Layout and breakpoints live in app/globals.css.
 
-Run `npm test` for fixtures and optional workbook regression tests, `npm run lint` and `npm run validate` for the selected data. Validation returns a nonzero status for quality findings even when records remain usable. The research story requires the supplied Digit observations. The demo uses fictional carts and synthetic metrics from `lib/demo.ts`. The Network page shows named Core links in Relationships and lets you compare companies or models in Compare. No category match implies a shared supplier.
+Run `npm test` for fixtures and optional workbook regression tests, `npm run lint` and `npm run validate` for the selected data. Validation returns a nonzero status for quality findings even when records remain usable. The demo uses fictional carts and synthetic metrics from `lib/demo.ts`. The Network page shows named Core links in Relationships and lets you compare companies or models in Compare. No category match implies a shared supplier.

@@ -9,7 +9,7 @@ import dynamic from 'next/dynamic'
 import {
   RefreshCw,
   Table2,
-  ChartNoAxesColumn,
+  Map as MapIcon,
   Network,
   Plus,
   ListChecks,
@@ -28,7 +28,7 @@ const NetworkView = dynamic(() => import('@/components/Network'), {
   ssr: false,
   loading,
 })
-const Story = dynamic(() => import('@/components/ResearchCharts'), {
+const MapView = dynamic(() => import('@/components/MapView'), {
   ssr: false,
   loading,
 })
@@ -41,7 +41,9 @@ async function request(force = false): Promise<Data> {
   return response.json()
 }
 function state() {
-  return Object.fromEntries(new URLSearchParams(location.search))
+  const params = Object.fromEntries(new URLSearchParams(location.search))
+  if (params.view === 'Story') params.view = 'Map'
+  return params
 }
 function useUrl() {
   const [s, update] = useState<State>({})
@@ -77,8 +79,8 @@ function useUrl() {
   }, [])
   return { s, set }
 }
-const views = ['Directory', 'Network', 'Story'],
-  icons = [Table2, Network, ChartNoAxesColumn]
+const views = ['Directory', 'Network', 'Map'],
+  icons = [Table2, Network, MapIcon]
 function Header({
   refresh,
   busy,
@@ -229,8 +231,8 @@ function App({ client }: { client: QueryClient }) {
         )}
         {s.view === 'Network' ? (
           <NetworkView />
-        ) : s.view === 'Story' ? (
-          <Story />
+        ) : s.view === 'Map' ? (
+          <MapView />
         ) : (
           <Directory />
         )}

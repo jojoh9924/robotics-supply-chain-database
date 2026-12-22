@@ -23,6 +23,9 @@ export const aliases: Record<string, string> = {
   parent: 'Parent|Parent company',
   ticker: 'Ticker|Listing|Listing / ticker|Ticker / exchange|Exchange: ticker',
   hq: 'HQ country|HQ|Headquarters country',
+  address: 'Headquarters address|HQ address|Head office address',
+  latitude: 'HQ latitude|Headquarters latitude|Latitude|Lat',
+  longitude: 'HQ longitude|Headquarters longitude|Longitude|Lon|Lng',
   sites: 'Production sites|Production locations|Manufacturing sites',
   decision: 'Decision|Company decision',
   exposure: 'Robotics exposure|Exposure',
@@ -83,7 +86,7 @@ export const aliases: Record<string, string> = {
 }
 export const fields: Record<Tab, string[]> = {
   Companies:
-    'company name alias parent ticker hq sites decision exposure why scenario next sources date technology milestones competition partners policy transaction washington beijing'.split(
+    'company name alias parent ticker hq address latitude longitude sites decision exposure why scenario next sources date technology milestones competition partners policy transaction washington beijing'.split(
       ' ',
     ),
   Roles: 'role company product layer category make scope model sources'.split(
@@ -104,7 +107,14 @@ export const fields: Record<Tab, string[]> = {
       ' ',
     ),
 }
+export type Headquarters = {
+  city: string
+  lat: number
+  lng: number
+  precision: 'coordinates' | 'building' | 'street' | 'city'
+}
 export type Row = {
+  location?: Headquarters
   id: string
   tab: Tab
   v: Record<string, string>

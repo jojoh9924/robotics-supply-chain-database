@@ -286,6 +286,7 @@ export function CompanyDrawer({ c, close }: { c: Company; close: () => void }) {
           <p>Aliases · {v.alias || '—'}</p>
           <p>Parent · {v.parent || '—'}</p>
           <p>HQ as reported · {v.hq || '—'}</p>
+          {v.address && <p>Headquarters address · {v.address}</p>}
           <p>Production sites · {v.sites || 'Unknown'}</p>
           <h3>Models and relationships</h3>
           {c.links.map((r) => (
