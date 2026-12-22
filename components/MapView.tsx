@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { geoMercator, geoPath, geoGraticule } from 'd3-geo'
+import { geoPath, geoGraticule } from 'd3-geo'
 import { select } from 'd3-selection'
 import { zoom, zoomIdentity } from 'd3-zoom'
 import { feature } from 'topojson-client'
@@ -19,15 +19,20 @@ import { Avatar, useApp } from './shared'
 import { Button } from './ui/button'
 import { clear, type Result } from '@/lib/research'
 import { country, unique, type Headquarters } from '@/lib/schema'
+import {
+  centerOn,
+  mapScale,
+  maxScale,
+  projection,
+  streetScale,
+} from '@/lib/map'
+import { StreetTiles } from './StreetTiles'
 import './map.css'
 
 const topology = atlas as unknown as Topology<{
   countries: GeometryCollection<{ name: string }>
 }>
 const countries = feature(topology, topology.objects.countries)
-const projection = geoMercator()
-  .scale(1000 / (2 * Math.PI))
-  .translate([500, 500])
 const draw = geoPath(projection)
 const land = countries.features
   .filter((f) => f.properties.name !== 'Antarctica')
@@ -99,13 +104,21 @@ export default function MapView() {
   return (
     <>
       <FilterBar total={rows.length} showColumns={false} />
-      <HeadquartersMap key={rows.map((c) => c.id).join('|')} rows={rows} />
+      <HeadquartersMap
+        key={rows
+          .map(({ id, record: { location } }) =>
+            [id, location?.lat, location?.lng].join(','),
+          )
+          .join('|')}
+        rows={rows}
+      />
     </>
   )
 }
 
 function HeadquartersMap({ rows }: { rows: Result[] }) {
-  const { set } = useApp()
+  const { s, set } = useApp()
+  const groupPins = s.cluster === '1'
   const canvas = useRef<HTMLDivElement>(null)
   const [size, resize] = useState({ w: 0, h: 0 })
   const [transform, move] = useState(zoomIdentity)
@@ -123,23 +136,20 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
   )
   const { w, h } = size
   const base = Math.min(w / 1000, h / 555) || 1
-  const home = useMemo(
-    () =>
-      zoomIdentity
-        .translate(w / 2, h / 2)
-        .scale(base)
-        .translate(-500, -427),
-    [w, h, base],
-  )
+  const detailed = transform.k >= mapScale(6)
+  const home = useMemo(() => centerOn(500, 427, w, h, base), [w, h, base])
   const behavior = useMemo(
     () =>
       zoom<HTMLDivElement, unknown>()
-        .scaleExtent([base, base * 4096])
+        .scaleExtent([base, maxScale])
         .translateExtent([
           [0, 0],
           [1000, 1000],
         ])
-        .filter((e) => !e.button && !e.target.closest('button,a'))
+        .filter(
+          (e) =>
+            !e.button && (e.type === 'wheel' || !e.target.closest('button,a')),
+        )
         .on('zoom', (e) => move(e.transform)),
     [base],
   )
@@ -159,13 +169,20 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
     }
   }, [behavior, home])
   const groups = useMemo(
-    () => clusters(points, transform.k),
-    [points, transform.k],
+    () =>
+      groupPins && transform.k < streetScale
+        ? clusters(points, transform.k)
+        : points.map((p) => ({ x: p.x, y: p.y, items: [p] })),
+    [points, transform.k, groupPins],
   )
   const listed = selection.length
     ? rows.filter((r) => selection.includes(r.id))
     : rows
   const cityCount = points.filter((p) => p.location.precision === 'city').length
+  const coordinateCount = points.filter(
+    (p) => p.location.precision === 'coordinates',
+  ).length
+  const addressCount = points.length - coordinateCount - cityCount
   const countries = unique(points.map((p) => p.row.hq))
   const unmapped = rows.filter((c) => !c.record.location)
   function reset() {
@@ -179,15 +196,18 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
     const width = Math.max(...xs) - Math.min(...xs),
       height = Math.max(...ys) - Math.min(...ys)
     const cityOnly = items.every((p) => p.location.precision === 'city')
-    const limit = cityOnly ? (width || height ? 128 : 32) : 2048
+    const limit = cityOnly ? mapScale(12) : streetScale
     const scale = Math.max(
       base,
-      Math.min((w * 0.64) / width, (h * 0.64) / height, base * limit),
+      Math.min((w * 0.64) / width, (h * 0.64) / height, limit),
     )
-    const t = zoomIdentity
-      .translate(w / 2, h / 2)
-      .scale(scale)
-      .translate(-Math.min(...xs) - width / 2, -Math.min(...ys) - height / 2)
+    const t = centerOn(
+      Math.min(...xs) + width / 2,
+      Math.min(...ys) + height / 2,
+      w,
+      h,
+      scale,
+    )
     select(canvas.current!).call(behavior.transform, t)
   }
   const open = (id: string) => set({ company: id }, true)
@@ -198,6 +218,14 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
       <header className="mapHeading">
         <Globe2 size={19} />
         <h2>Company headquarters</h2>
+        <label className="pinGrouping">
+          <input
+            type="checkbox"
+            checked={groupPins}
+            onChange={() => set({ cluster: groupPins ? '' : '1' })}
+          />
+          Group nearby pins
+        </label>
         <span>
           {points.length} mapped · {countries.length}{' '}
           {countries.length === 1 ? 'country' : 'countries'}
@@ -221,43 +249,46 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
           >
             {w > 0 && (
               <>
-                <svg width={w} height={h} aria-hidden="true">
-                  <g transform={transform.toString()}>
-                    <path
-                      d={grid}
-                      fill="none"
-                      stroke="#cddfeb"
-                      strokeWidth={0.6 / transform.k}
-                    />
-                    {land.map((d) => (
+                {detailed && <StreetTiles view={transform} w={w} h={h} />}
+                {transform.k < mapScale(10) && (
+                  <svg width={w} height={h} aria-hidden="true">
+                    <g transform={transform.toString()}>
                       <path
-                        key={d.name}
-                        d={d.path}
-                        fill={
-                          countries.includes(d.name) ? '#d0e1f3' : '#f9fbfd'
-                        }
-                        stroke="#a9bfd1"
-                        strokeWidth={0.7 / transform.k}
+                        d={grid}
+                        fill="none"
+                        stroke="#cddfeb"
+                        strokeWidth={0.6 / transform.k}
                       />
-                    ))}
-                  </g>
-                  {transform.k <= base * 2 &&
-                    w > 550 &&
-                    labels.map(([name, lng, lat]) => {
-                      const [x, y] = transform.apply(projection([lng, lat])!)
-                      return (
-                        <text
-                          className="regionLabel"
-                          key={name}
-                          x={x}
-                          y={y}
-                          textAnchor="middle"
-                        >
-                          {name}
-                        </text>
-                      )
-                    })}
-                </svg>
+                      {land.map((d) => (
+                        <path
+                          key={d.name}
+                          d={d.path}
+                          fill={
+                            countries.includes(d.name) ? '#d0e1f3' : '#f9fbfd'
+                          }
+                          stroke="#a9bfd1"
+                          strokeWidth={0.7 / transform.k}
+                        />
+                      ))}
+                    </g>
+                    {transform.k <= base * 2 &&
+                      w > 550 &&
+                      labels.map(([name, lng, lat]) => {
+                        const [x, y] = transform.apply(projection([lng, lat])!)
+                        return (
+                          <text
+                            className="regionLabel"
+                            key={name}
+                            x={x}
+                            y={y}
+                            textAnchor="middle"
+                          >
+                            {name}
+                          </text>
+                        )
+                      })}
+                  </svg>
+                )}
                 {groups.map(({ x, y, items }) => {
                   const [left, top] = transform.apply([x, y])
                   const { row, location } = items[0]
@@ -276,32 +307,29 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
                       title={label}
                       aria-label={label}
                       data-count={items.length}
+                      data-company={single ? row.id : undefined}
+                      data-precision={single ? location.precision : undefined}
                       className={[
                         'hqPin',
                         single ? 'single' : 'cluster',
                         single && location.precision === 'city'
                           ? 'estimate'
                           : '',
+                        !detailed && single && !groupPins ? 'compact' : '',
                         selected ? 'selected' : '',
                         hot ? 'hot' : '',
                       ].join(' ')}
-                      onClick={() => (single ? open(row.id) : focus(items))}
+                      onClick={() =>
+                        single && selected && selection.length === 1
+                          ? open(row.id)
+                          : focus(items)
+                      }
                     >
                       {single ? null : items.length}
-                      {selected && selection.length === 1 ? (
-                        <span>
-                          {
-                            items.find((p) => p.row.id === selection[0])
-                              ?.location.city
-                          }
-                        </span>
-                      ) : (
-                        transform.k > base * 2 &&
-                        (single ||
-                          items.every(
-                            (p) => p.location.city === location.city,
-                          )) && <span>{location.city}</span>
-                      )}
+                      {single &&
+                        (hot || (selected && selection.length === 1)) && (
+                          <span>{row.name}</span>
+                        )}
                     </button>
                   )
                 })}
@@ -402,7 +430,7 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
                   {p && (
                     <button
                       aria-label={'Locate ' + row.name}
-                      title="Locate on map"
+                      title="Zoom to headquarters"
                       className="locate"
                       onClick={() => focus([p])}
                     >
@@ -412,6 +440,11 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
                   {(selection.length > 0 || rows.length === 1 || !p) && (
                     <div className="hqAddress">
                       {row.record.v.address || 'No headquarters address'}
+                      {loc?.precision === 'coordinates' && (
+                        <div className="hqCoords">
+                          {loc.lat}, {loc.lng}
+                        </div>
+                      )}
                       <div>
                         {loc ? (
                           <a
@@ -430,7 +463,9 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
                             target="_blank"
                             rel="noreferrer"
                           >
-                            {precision[loc.precision]}{' '}
+                            {loc.precision === 'coordinates'
+                              ? 'Open street map'
+                              : precision[loc.precision]}{' '}
                             <ExternalLink size={11} />
                           </a>
                         ) : (
@@ -447,24 +482,33 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
         </aside>
       </div>
       <div className="mapLegend">
-        <span>
-          <i className="exampleCluster">3</i> Nearby companies
-        </span>
+        {groupPins && (
+          <span>
+            <i className="exampleCluster">3</i> Nearby companies
+          </span>
+        )}
+        {coordinateCount > 0 && (
+          <span>
+            <i className="exampleStreet" />
+            {coordinateCount} {coordinateCount === 1 ? 'pin' : 'pins'} from
+            sheet coordinates
+          </span>
+        )}
         {cityCount > 0 && (
           <span>
             <i className="exampleCity" />
             {cityCount} {cityCount === 1 ? 'city estimate' : 'city estimates'}
           </span>
         )}
-        {points.length > cityCount && (
+        {addressCount > 0 && (
           <span>
             <i className="exampleStreet" />
-            {points.length - cityCount}{' '}
-            {points.length - cityCount === 1 ? 'address pin' : 'address pins'}
+            {addressCount} {addressCount === 1 ? 'address pin' : 'address pins'}
           </span>
         )}
         <small>
-          Choose a cluster to zoom in or a company to view its address.
+          Select a pin or use the crosshair beside a company to zoom to its
+          headquarters.
         </small>
       </div>
     </section>

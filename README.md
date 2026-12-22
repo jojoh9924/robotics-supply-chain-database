@@ -44,7 +44,9 @@ Use `npm run dev` for development with Next.js host defaults. For a production b
 
 ## Headquarters map
 
-Map plots one headquarters per Core company. It shares the Directory filters. Select a numbered cluster to see its companies and addresses, or select a company to open its profile. The crosshair locates an individual company. The location link opens OpenStreetMap.
+Map shows a separate headquarters pin for each Core company and shares the Directory filters. Select a pin or the crosshair beside a company to zoom to its location and see its address and supplied coordinates. Use the crosshair when pins overlap. Select the company name to open its profile. Turn on **Group nearby pins** to see numbered clusters while zoomed out.
+
+The world map is bundled with the app. When you zoom in, your browser requests tiles for the visible area directly from tile.openstreetmap.org. If street tiles are unavailable, the pins and company details remain accessible. **Open street map** opens the selected coordinates on OpenStreetMap.
 
 The server reads `Headquarters address` and `HQ country` from Companies. Optional decimal `HQ latitude` and `HQ longitude` take priority. The next choice is a cached building or street match for the exact address. Otherwise the app looks up the municipality locally and labels it a city estimate. Unmatched records remain in the list. Production sites are separate. Press **Refresh data** after changing addresses or coordinates.
 
