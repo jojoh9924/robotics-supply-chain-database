@@ -274,8 +274,14 @@ export function CompanyDrawer({ c, close }: { c: Company; close: () => void }) {
       </div>
       {tab === 'Overview' && (
         <>
-          <h3>Why it matters</h3>
-          <p>{v.why || 'Not recorded'}</p>
+          <h3>{label('industryRole')}</h3>
+          <p>{c.industryRole || 'Not recorded'}</p>
+          {v.why && (
+            <>
+              <h3>{label('why')}</h3>
+              <p>{v.why}</p>
+            </>
+          )}
           <h3>Robotics exposure</h3>
           <p>{v.exposure || 'Unknown'}</p>
           <Sources rows={[c.record]} />

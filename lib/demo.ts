@@ -31,7 +31,7 @@ export function demo() {
     layerName,
     categoryName,
     product,
-    why,
+    industryRole,
   ] of [
     [
       'OEM',
@@ -100,7 +100,7 @@ export function demo() {
       name,
       hq,
       decision: 'Core',
-      why,
+      industryRole,
       sources,
     })
     if (!records.Layers.some((r) => r.layer === layer))

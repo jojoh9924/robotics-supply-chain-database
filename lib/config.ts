@@ -3,7 +3,7 @@ export const columns = {
   hq: 'HQ',
   layer: 'Supply chain layer',
   product: 'Products / components',
-  why: 'Why it matters',
+  industryRole: 'Role in the robotics industry',
   count: 'Connections',
 }
 export type Column = keyof typeof columns

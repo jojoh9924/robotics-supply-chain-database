@@ -268,7 +268,7 @@ function ExpandedRow({ c }: { c: Result }) {
           Explore network
         </button>
       </div>
-      <p>{c.why}</p>
+      <p>{c.industryRole}</p>
       <div className="diagram">
         {['Upstream', 'Selected company', 'Downstream'].map((text, i) => (
           <Fragment key={text}>
@@ -476,7 +476,9 @@ export function CompanyTable({ rows }: { rows: Result[] }) {
                       key={id}
                       className={id}
                       title={
-                        id === 'product' || id === 'why' ? c[id] : undefined
+                        id === 'product' || id === 'industryRole'
+                          ? c[id]
+                          : undefined
                       }
                     >
                       {render(c, id as Column)}

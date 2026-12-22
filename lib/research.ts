@@ -47,6 +47,7 @@ export function research(data: Data) {
       hq,
       v.parent,
       v.exposure,
+      v.industryRole,
       v.why,
       ...roles.flatMap((r) => [
         r.v.product,
@@ -66,7 +67,7 @@ export function research(data: Data) {
       roles,
       links,
       search,
-      why: v.why,
+      industryRole: v.industryRole || '',
       date: iso(v.date),
       count: unique(links.flatMap(flow).filter((key) => key !== id)).length,
       limited: data.limited.includes(id),

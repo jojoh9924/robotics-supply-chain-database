@@ -29,6 +29,7 @@ export const aliases: Record<string, string> = {
   sites: 'Production sites|Production locations|Manufacturing sites',
   decision: 'Decision|Company decision',
   exposure: 'Robotics exposure|Exposure',
+  industryRole: 'Role in the robotics industry|Role in the robotics supply chain',
   why: 'Why it matters|Strategic relevance',
   scenario:
     'Six-month disruption scenario|6 month disruption scenario|6m disruption|6-month disruption|Six month disruption|6 month scenario',
@@ -86,7 +87,7 @@ export const aliases: Record<string, string> = {
 }
 export const fields: Record<Tab, string[]> = {
   Companies:
-    'company name alias parent ticker hq address latitude longitude sites decision exposure why scenario next sources date technology milestones competition partners policy transaction washington beijing'.split(
+    'company name alias parent ticker hq address latitude longitude sites decision exposure industryRole why scenario next sources date technology milestones competition partners policy transaction washington beijing'.split(
       ' ',
     ),
   Roles: 'role company product layer category make scope model sources'.split(
