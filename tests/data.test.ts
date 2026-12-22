@@ -38,6 +38,29 @@ function fixture() {
   add('Metrics', { metric: 'M', company: 'X', value: '0' })
   return { grids, add }
 }
+test('Directory reads and searches the company role independently of strategic relevance', () => {
+  for (const header of [
+    'Role in the robotics supply chain',
+    'Role in the robotics industry',
+  ]) {
+    const { grids, add } = fixture()
+    const headers = grids.find((g) => g.name === 'Companies')!.rows[4]
+    headers[headers.indexOf(label('industryRole'))] = header
+    add('Companies', {
+      company: 'Z',
+      name: 'Demo',
+      decision: 'Core',
+      industryRole: 'Builds motion controllers',
+      why: 'Strategic supplier',
+    })
+    const db = research(project(parse(grids)))
+    const matches = db.results({ q: 'MOTION CONTROLLERS' })
+    assert.equal(matches.length, 1)
+    assert.equal(matches[0].industryRole, 'Builds motion controllers')
+    assert.equal(matches[0].record.v.why, 'Strategic supplier')
+  }
+})
+
 test('refresh additions, stable edits, role and link conjunction, atomic stale fallback', async () => {
   const { grids, add } = fixture()
   const read = cache(async () => parse(grids, 'Live'))
