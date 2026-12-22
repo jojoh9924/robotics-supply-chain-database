@@ -12,14 +12,6 @@ export const mapScale = (level: number) => (tileSize * 2 ** level) / world
 export const maxScale = mapScale(19)
 export const streetScale = mapScale(17)
 
-// The Companies sheet reports USD millions, sometimes with thousands separators.
-export function revenueMillions(raw = '') {
-  const value = raw.trim().replace(/^\$\s*/, '')
-  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(value)) return null
-  const amount = Number(value.replaceAll(',', ''))
-  return Number.isFinite(amount) ? amount : null
-}
-
 // Keep the scale fixed across filters. A reported zero is distinct from N/A.
 export function pinDiameter(millions: number | null) {
   if (millions === null) return 8

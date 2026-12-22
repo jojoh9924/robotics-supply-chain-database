@@ -25,9 +25,9 @@ import {
   maxScale,
   pinDiameter,
   projection,
-  revenueMillions,
   streetScale,
 } from '@/lib/map'
+import { revenueLabel } from '@/lib/revenue'
 import { StreetTiles } from './StreetTiles'
 import './map.css'
 
@@ -58,24 +58,6 @@ const precision = {
   coordinates: 'Sheet coordinates',
 }
 const revenueExamples = [null, 10, 1000, 100000]
-function revenueLabel(millions: number | null) {
-  if (millions === null) return 'N/A'
-  const billions = millions >= 1000
-  const value = billions ? millions / 1000 : millions
-  return (
-    '$' +
-    value.toLocaleString('en-US', { maximumFractionDigits: 2 }) +
-    (billions ? 'B' : 'M')
-  )
-}
-function annualRevenue(millions: number | null) {
-  return (
-    'Annual revenue · ' +
-    (millions === null
-      ? 'N/A'
-      : '$' + millions.toLocaleString('en-US') + ' million')
-  )
-}
 function pinSize(millions: number | null) {
   const size = 'calc(' + pinDiameter(millions) + 'px * var(--pin-scale))'
   return { width: size, height: size }
@@ -85,7 +67,6 @@ type Point = {
   location: Headquarters
   x: number
   y: number
-  revenue: number | null
 }
 type Cluster = { x: number; y: number; items: Point[] }
 function clusters(points: Point[], scale: number) {
@@ -114,13 +95,9 @@ function clusters(points: Point[], scale: number) {
 }
 
 function describe(items: Point[]) {
-  const { row, location, revenue } = items[0]
+  const { row, location } = items[0]
   if (items.length === 1)
-    return [
-      row.name,
-      annualRevenue(revenue),
-      row.record.v.address || row.hq,
-    ].join(' · ')
+    return row.name + ' · ' + (row.record.v.address || row.hq)
   const cities = unique(items.map((p) => p.location.city))
   const countries = unique(items.map((p) => p.row.hq))
   return (
@@ -166,18 +143,10 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
           const location = row.record.location
           if (!location) return []
           const [x, y] = projection([location.lng, location.lat])!
-          return [
-            {
-              row,
-              location,
-              x,
-              y,
-              revenue: revenueMillions(row.record.v.revenue),
-            },
-          ]
+          return [{ row, location, x, y }]
         })
         // Draw smaller pins last so large neighbors do not cover them.
-        .sort((a, b) => (b.revenue ?? -1) - (a.revenue ?? -1)),
+        .sort((a, b) => (b.row.revenue ?? -1) - (a.row.revenue ?? -1)),
     [rows],
   )
   const { w, h } = size
@@ -337,7 +306,7 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
                 )}
                 {groups.map(({ x, y, items }) => {
                   const [left, top] = transform.apply([x, y])
-                  const { row, location, revenue } = items[0]
+                  const { row, location } = items[0]
                   const single = items.length === 1
                   const label = describe(items)
                   const selected = items.some((p) =>
@@ -349,7 +318,7 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
                     <button
                       key={row.id}
                       type="button"
-                      style={{ left, top, ...(single && pinSize(revenue)) }}
+                      style={{ left, top, ...(single && pinSize(row.revenue)) }}
                       title={label}
                       aria-label={label}
                       data-count={items.length}
@@ -380,7 +349,7 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
                               : ''
                           }
                         >
-                          {row.name} · {revenueLabel(revenue)}
+                          {row.name}
                         </span>
                       )}
                     </button>
@@ -492,11 +461,6 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
                   )}
                   {(selection.length > 0 || rows.length === 1 || !p) && (
                     <div className="hqAddress">
-                      <div className="hqRevenue">
-                        {annualRevenue(
-                          p ? p.revenue : revenueMillions(row.record.v.revenue),
-                        )}
-                      </div>
                       {row.record.v.address || 'No headquarters address'}
                       {loc?.precision === 'coordinates' && (
                         <div className="hqCoords">

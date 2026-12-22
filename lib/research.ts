@@ -1,5 +1,6 @@
 import { country, unique, iso, split, type Row, type Data } from './schema'
 import { relations, styles, filters, type Filter } from './config'
+import { revenueBand, revenueBands, revenueMillions } from './revenue'
 export type State = Record<string, string>
 export type Change = (patch: State, push?: boolean) => void
 export const list = (s = '') => s.split('|').filter(Boolean)
@@ -64,6 +65,7 @@ export function research(data: Data) {
       id,
       name: v.name || id,
       hq,
+      revenue: revenueMillions(v.revenue),
       roles,
       links,
       search,
@@ -74,13 +76,19 @@ export function research(data: Data) {
     }
   })
   const name = (id: string) => all.find((c) => c.id === id)?.name || id
-  const title = (k: Filter, id: string) =>
-    (k === 'layer'
-      ? layers.get(id)?.v.layerName
-      : k === 'category'
-        ? cats.get(id)?.v.categoryName
-        : readable(id)) || id
+  const title = (k: Filter, id: string) => {
+    if (k === 'revenue')
+      return revenueBands.find((band) => band.id === id)?.label ?? id
+    return (
+      (k === 'layer'
+        ? layers.get(id)?.v.layerName
+        : k === 'category'
+          ? cats.get(id)?.v.categoryName
+          : readable(id)) || id
+    )
+  }
   const options = (k: Filter, s: State = {}) => {
+    if (k === 'revenue') return revenueBands.map((band) => band.id)
     const roles = all.flatMap((c) => c.roles)
     const values =
       k === 'hq'
@@ -116,6 +124,7 @@ export function research(data: Data) {
     return all.flatMap((c) => {
       if (
         !ok('hq', c.hq || 'Unknown') ||
+        !ok('revenue', revenueBand(c.revenue)) ||
         !c.search.includes((s.q || '').trim().toLowerCase())
       )
         return []

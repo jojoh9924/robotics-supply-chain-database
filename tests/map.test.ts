@@ -4,11 +4,11 @@ import {
   centerOn,
   pinDiameter,
   projection,
-  revenueMillions,
   streetScale,
   visibleTiles,
 } from '../lib/map'
 import { locate } from '../lib/locations'
+import { revenueMillions } from '../lib/revenue'
 import { aliases } from '../lib/schema'
 
 test('map reads annual revenue in USD millions and reserves the baseline for unavailable values', () => {

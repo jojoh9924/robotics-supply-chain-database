@@ -1,6 +1,7 @@
 export const columns = {
   name: 'Company',
   hq: 'HQ',
+  revenue: 'Annual revenue',
   layer: 'Supply chain layer',
   product: 'Products / components',
   industryRole: 'Role in the robotics industry',
@@ -13,6 +14,7 @@ export const filters = {
   layer: 'Layer',
   category: 'Subcategory',
   hq: 'HQ country',
+  revenue: 'Annual revenue',
   make: 'Make or buy',
   type: 'Relationship type',
   status: 'Evidence status',

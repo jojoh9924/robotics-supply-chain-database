@@ -40,6 +40,7 @@ import {
   type Result,
 } from '@/lib/research'
 import { unique } from '@/lib/schema'
+import { revenueDetail, revenueLabel } from '@/lib/revenue'
 import { Avatar, CompanyLink, Menu, useApp } from './shared'
 import { Button } from './ui/button'
 import { RelationshipDetails } from './Evidence'
@@ -71,7 +72,13 @@ export function SummaryCards({ rows }: { rows: Result[] }) {
   )
 }
 const columnKeys = Object.keys(columns) as Column[]
-const directoryFilters = ['group', 'layer', 'category', 'hq'] as const
+const directoryFilters = [
+  'group',
+  'layer',
+  'category',
+  'hq',
+  'revenue',
+] as const
 function useToggleFilter() {
   const { db, s, set } = useApp()
   return (key: Filter, value: string) => {
@@ -164,8 +171,17 @@ export function FilterBar({
           <Menu
             key={field}
             trigger={
-              <Button className={s[field] ? 'filtered' : undefined}>
-                {filters[field]}
+              <Button
+                className={s[field] ? 'filtered' : undefined}
+                aria-label={filters[field]}
+              >
+                {field === 'revenue' ? (
+                  <span>
+                    <span className="annualPrefix">Annual </span>revenue
+                  </span>
+                ) : (
+                  filters[field]
+                )}
                 <ChevronDown />
               </Button>
             }
@@ -173,7 +189,7 @@ export function FilterBar({
             <Picker
               fields={[field]}
               searchLabel={
-                field === 'hq'
+                field === 'hq' || field === 'revenue'
                   ? undefined
                   : 'Find a ' + filters[field].toLowerCase()
               }
@@ -236,6 +252,7 @@ export function FilterBar({
               key={k + value}
               onClick={() => toggle(k, value)}
             >
+              {k === 'revenue' && 'Revenue · '}
               {db.title(k, value)}
               <X size={13} />
             </button>
@@ -324,8 +341,9 @@ export function CompanyTable({ rows }: { rows: Result[] }) {
     () =>
       columnKeys.map((k) => ({
         id: k,
-        accessorFn: (r) => r[k],
-        sortingFn: k === 'count' ? 'basic' : 'text',
+        accessorFn: (r) => r[k] ?? undefined,
+        sortingFn: k === 'count' || k === 'revenue' ? 'basic' : 'text',
+        sortUndefined: 'last',
       })),
     [],
   )
@@ -349,6 +367,12 @@ export function CompanyTable({ rows }: { rows: Result[] }) {
   })
   function render(c: Result, k: Column) {
     switch (k) {
+      case 'revenue':
+        return (
+          <span title={revenueDetail(c.revenue)}>
+            {revenueLabel(c.revenue)}
+          </span>
+        )
       case 'name':
         return (
           <div className="entity">
