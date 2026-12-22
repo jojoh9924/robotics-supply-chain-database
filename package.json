@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint app lib components tests",
     "test": "tsx --test tests/*.test.ts",
-    "validate": "tsx scripts/validate.ts"
+    "validate": "tsx scripts/validate.ts",
+    "geocode": "tsx scripts/geocode.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",
@@ -17,8 +18,12 @@
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-table": "^8.21.3",
     "@xyflow/react": "^12.12.1",
+    "cities.json": "^1.1.67",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "d3-geo": "^3.1.2",
+    "d3-selection": "^3.0.1",
+    "d3-zoom": "^3.0.1",
     "elkjs": "^0.12.2",
     "exceljs": "^4.4.0",
     "gaxios": "^8.4.0",
@@ -30,13 +35,19 @@
     "react-dom": "^19.3.1",
     "recharts": "^3.11.3",
     "ssf": "^0.11.2",
-    "tailwind-merge": "^3.7.3"
+    "tailwind-merge": "^3.7.3",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
+    "@types/d3-geo": "^3.1.1",
+    "@types/d3-selection": "^3.0.14",
+    "@types/d3-zoom": "^3.0.9",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/topojson-client": "^3.1.5",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
     "prettier": "^3.10.3",

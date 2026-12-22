@@ -85,7 +85,17 @@ export function demo() {
     ],
   ]) {
     const layer = layerName === 'Power' ? 'POWER' : company
+    const address = (
+      {
+        OEM: 'Pittsburgh, PA, USA',
+        PACK: 'Tokyo, Japan',
+        CELL: 'Seoul, South Korea',
+        VISION: 'Berlin, Germany',
+        SITE: 'Toronto, ON, Canada',
+      } as Record<string, string>
+    )[company]
     records.Companies.push({
+      address,
       company,
       name,
       hq,
