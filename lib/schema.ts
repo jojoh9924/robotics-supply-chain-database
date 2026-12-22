@@ -26,6 +26,7 @@ export const aliases: Record<string, string> = {
   address: 'Headquarters address|HQ address|Head office address',
   latitude: 'HQ latitude|Headquarters latitude|Latitude|Lat',
   longitude: 'HQ longitude|Headquarters longitude|Longitude|Lon|Lng',
+  revenue: 'Annual revenue (USD millions)|Annual revenue',
   sites: 'Production sites|Production locations|Manufacturing sites',
   decision: 'Decision|Company decision',
   exposure: 'Robotics exposure|Exposure',
@@ -87,7 +88,7 @@ export const aliases: Record<string, string> = {
 }
 export const fields: Record<Tab, string[]> = {
   Companies:
-    'company name alias parent ticker hq address latitude longitude sites decision exposure industryRole why scenario next sources date technology milestones competition partners policy transaction washington beijing'.split(
+    'company name alias parent ticker hq address latitude longitude revenue sites decision exposure industryRole why scenario next sources date technology milestones competition partners policy transaction washington beijing'.split(
       ' ',
     ),
   Roles: 'role company product layer category make scope model sources'.split(

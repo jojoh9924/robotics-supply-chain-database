@@ -12,6 +12,12 @@ export const mapScale = (level: number) => (tileSize * 2 ** level) / world
 export const maxScale = mapScale(19)
 export const streetScale = mapScale(17)
 
+// Keep the scale fixed across filters. A reported zero is distinct from N/A.
+export function pinDiameter(millions: number | null) {
+  if (millions === null) return 8
+  return Math.min(32, 10 + 3 * Math.log10(1 + millions))
+}
+
 export function centerOn(
   x: number,
   y: number,

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { fields, label, tabs, type Tab, type Row } from '../lib/schema'
 import { parse, project, type Grid } from '../lib/adapter'
 import { cache, editUrl, snapshot } from '../lib/source'
+import { revenueDetail, revenueLabel } from '../lib/revenue'
 import {
   compare,
   confirmed,
@@ -38,6 +39,45 @@ function fixture() {
   add('Metrics', { metric: 'M', company: 'X', value: '0' })
   return { grids, add }
 }
+test('annual revenue ranges include lower bounds and separate zero from missing data', () => {
+  const { grids, add } = fixture()
+  for (const revenue of [
+    'na',
+    '0',
+    '9.99',
+    '10',
+    '100',
+    '1,000',
+    '10,000',
+    '100,000',
+  ]) {
+    add('Companies', {
+      company: 'C' + revenue,
+      name: 'Demo ' + revenue,
+      decision: 'Core',
+      hq: 'Japan',
+      revenue,
+    })
+  }
+  const db = research(project(parse(grids)))
+  const amounts = (revenue: string) =>
+    db.results({ revenue }).map((c) => c.revenue)
+  assert.deepEqual(amounts('under10m'), [0, 9.99])
+  assert.deepEqual(amounts('10m'), [10])
+  assert.deepEqual(amounts('100m'), [100])
+  assert.deepEqual(amounts('1b'), [1000])
+  assert.deepEqual(amounts('10b'), [10000])
+  assert.deepEqual(amounts('100b'), [100000])
+  assert.deepEqual(amounts('na'), [null, null])
+  assert.deepEqual(amounts('10m|100b'), [10, 100000])
+  assert.equal(db.results({ revenue: 'na', hq: 'Japan' }).length, 1)
+  assert.equal(db.valid({ revenue: 'na|unknown|100b' }).revenue, 'na|100b')
+  assert.equal(revenueLabel(0), '$0M')
+  assert.equal(revenueLabel(null), 'N/A')
+  assert.equal(revenueLabel(1234.56), '$1.23B')
+  assert.equal(revenueDetail(1234.56), '$1,234.56 million')
+})
+
 test('Directory reads and searches the company role independently of strategic relevance', () => {
   for (const header of [
     'Role in the robotics supply chain',

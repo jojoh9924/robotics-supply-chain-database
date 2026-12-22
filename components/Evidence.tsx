@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Download, ExternalLink, Network } from 'lucide-react'
 import { type Row, label, split, unique } from '@/lib/schema'
+import { revenueDetail } from '@/lib/revenue'
 import {
   evidence,
   kind,
@@ -285,6 +286,8 @@ export function CompanyDrawer({ c, close }: { c: Company; close: () => void }) {
           <h3>Robotics exposure</h3>
           <p>{v.exposure || 'Unknown'}</p>
           <Sources rows={[c.record]} />
+          <h3>Annual revenue (USD)</h3>
+          <p>{revenueDetail(c.revenue)}</p>
           <p>Aliases · {v.alias || '—'}</p>
           <p>Parent · {v.parent || '—'}</p>
           <p>HQ as reported · {v.hq || '—'}</p>

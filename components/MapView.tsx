@@ -23,9 +23,11 @@ import {
   centerOn,
   mapScale,
   maxScale,
+  pinDiameter,
   projection,
   streetScale,
 } from '@/lib/map'
+import { revenueLabel } from '@/lib/revenue'
 import { StreetTiles } from './StreetTiles'
 import './map.css'
 
@@ -55,7 +57,17 @@ const precision = {
   building: 'Building',
   coordinates: 'Sheet coordinates',
 }
-type Point = { row: Result; location: Headquarters; x: number; y: number }
+const revenueExamples = [null, 10, 1000, 100000]
+function pinSize(millions: number | null) {
+  const size = 'calc(' + pinDiameter(millions) + 'px * var(--pin-scale))'
+  return { width: size, height: size }
+}
+type Point = {
+  row: Result
+  location: Headquarters
+  x: number
+  y: number
+}
 type Cluster = { x: number; y: number; items: Point[] }
 function clusters(points: Point[], scale: number) {
   const groups: Cluster[] = []
@@ -126,12 +138,15 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
   const [hover, highlight] = useState('')
   const points = useMemo(
     () =>
-      rows.flatMap((row) => {
-        const location = row.record.location
-        if (!location) return []
-        const [x, y] = projection([location.lng, location.lat])!
-        return [{ row, location, x, y }]
-      }),
+      rows
+        .flatMap((row) => {
+          const location = row.record.location
+          if (!location) return []
+          const [x, y] = projection([location.lng, location.lat])!
+          return [{ row, location, x, y }]
+        })
+        // Draw smaller pins last so large neighbors do not cover them.
+        .sort((a, b) => (b.row.revenue ?? -1) - (a.row.revenue ?? -1)),
     [rows],
   )
   const { w, h } = size
@@ -303,7 +318,7 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
                     <button
                       key={row.id}
                       type="button"
-                      style={{ left, top }}
+                      style={{ left, top, ...(single && pinSize(row.revenue)) }}
                       title={label}
                       aria-label={label}
                       data-count={items.length}
@@ -326,10 +341,17 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
                       }
                     >
                       {single ? null : items.length}
-                      {single &&
-                        (hot || (selected && selection.length === 1)) && (
-                          <span>{row.name}</span>
-                        )}
+                      {single && (
+                        <span
+                          className={
+                            hot || (selected && selection.length === 1)
+                              ? 'showLabel'
+                              : ''
+                          }
+                        >
+                          {row.name}
+                        </span>
+                      )}
                     </button>
                   )
                 })}
@@ -482,6 +504,15 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
         </aside>
       </div>
       <div className="mapLegend">
+        <div className="revenueLegend">
+          <b>Annual revenue (USD)</b>
+          {revenueExamples.map((amount) => (
+            <span key={amount ?? 'na'}>
+              <i className="exampleStreet" style={pinSize(amount)} />
+              {revenueLabel(amount)}
+            </span>
+          ))}
+        </div>
         {groupPins && (
           <span>
             <i className="exampleCluster">3</i> Nearby companies
