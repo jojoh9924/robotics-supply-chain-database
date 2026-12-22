@@ -451,16 +451,10 @@ th.name {
   width: 142px;
   text-align: right;
 }
-.date {
-  width: 125px;
-  text-align: right;
-}
-td.why,
-td.date {
+td.why {
   color: #54637a;
 }
-th.count button,
-th.date button {
+th.count button {
   justify-content: flex-end;
 }
 td.count button {
@@ -838,9 +832,6 @@ summary {
   }
 }
 @media (max-width: 970px) {
-  .date {
-    display: none;
-  }
   .name {
     width: 30%;
   }

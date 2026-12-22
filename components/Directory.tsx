@@ -301,15 +301,11 @@ function ExpandedRow({ c }: { c: Result }) {
     </div>
   )
 }
-const formatter = new Intl.DateTimeFormat('en-US', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  timeZone: 'UTC',
-})
 export function CompanyTable({ rows }: { rows: Result[] }) {
   const { s, set, db } = useApp()
-  const sort = s.sort || defaults.sort,
+  const sort = Object.hasOwn(columns, s.sort?.replace(/^-/, ''))
+      ? s.sort
+      : defaults.sort,
     desc = sort.startsWith('-'),
     column = sort.replace(/^-/, '')
   const defs = useMemo<ColumnDef<Result>[]>(
@@ -414,8 +410,6 @@ export function CompanyTable({ rows }: { rows: Result[] }) {
             {c.limited && <sup aria-label="Limited coverage">*</sup>}
           </button>
         )
-      case 'date':
-        return c.date ? formatter.format(new Date(c.date)) : '—'
       case 'product':
         return (
           c.product ||
