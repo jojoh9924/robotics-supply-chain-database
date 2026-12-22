@@ -1,7 +1,40 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { centerOn, projection, streetScale, visibleTiles } from '../lib/map'
+import {
+  centerOn,
+  pinDiameter,
+  projection,
+  revenueMillions,
+  streetScale,
+  visibleTiles,
+} from '../lib/map'
 import { locate } from '../lib/locations'
+import { aliases } from '../lib/schema'
+
+test('map reads annual revenue in USD millions and reserves the baseline for unavailable values', () => {
+  assert.ok(
+    aliases.revenue.split('|').includes('Annual revenue (USD millions)'),
+  )
+  assert.equal(revenueMillions(' 12,345.67 '), 12345.67)
+  assert.equal(revenueMillions('$100.00'), 100)
+  assert.equal(revenueMillions('0.00'), 0)
+  for (const raw of [
+    undefined,
+    '',
+    ' na ',
+    'N/A',
+    '—',
+    '1,2',
+    '-1',
+    'unknown',
+  ]) {
+    assert.equal(revenueMillions(raw), null)
+    assert.equal(pinDiameter(revenueMillions(raw)), 8)
+  }
+  const sizes = [null, 0, 1, 10, 1000, 100000, 500000].map(pinDiameter)
+  assert.ok(sizes.every((n, i) => i === 0 || n > sizes[i - 1]))
+  assert.ok(pinDiameter(1e12) <= 32)
+})
 
 test('a pin and its street tile center on the same sheet location at every screen size', () => {
   for (const [lng, lat] of [

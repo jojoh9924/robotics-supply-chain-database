@@ -23,7 +23,9 @@ import {
   centerOn,
   mapScale,
   maxScale,
+  pinDiameter,
   projection,
+  revenueMillions,
   streetScale,
 } from '@/lib/map'
 import { StreetTiles } from './StreetTiles'
@@ -55,7 +57,36 @@ const precision = {
   building: 'Building',
   coordinates: 'Sheet coordinates',
 }
-type Point = { row: Result; location: Headquarters; x: number; y: number }
+const revenueExamples = [null, 10, 1000, 100000]
+function revenueLabel(millions: number | null) {
+  if (millions === null) return 'N/A'
+  const billions = millions >= 1000
+  const value = billions ? millions / 1000 : millions
+  return (
+    '$' +
+    value.toLocaleString('en-US', { maximumFractionDigits: 2 }) +
+    (billions ? 'B' : 'M')
+  )
+}
+function annualRevenue(millions: number | null) {
+  return (
+    'Annual revenue · ' +
+    (millions === null
+      ? 'N/A'
+      : '$' + millions.toLocaleString('en-US') + ' million')
+  )
+}
+function pinSize(millions: number | null) {
+  const size = 'calc(' + pinDiameter(millions) + 'px * var(--pin-scale))'
+  return { width: size, height: size }
+}
+type Point = {
+  row: Result
+  location: Headquarters
+  x: number
+  y: number
+  revenue: number | null
+}
 type Cluster = { x: number; y: number; items: Point[] }
 function clusters(points: Point[], scale: number) {
   const groups: Cluster[] = []
@@ -83,9 +114,13 @@ function clusters(points: Point[], scale: number) {
 }
 
 function describe(items: Point[]) {
-  const { row, location } = items[0]
+  const { row, location, revenue } = items[0]
   if (items.length === 1)
-    return row.name + ' · ' + (row.record.v.address || row.hq)
+    return [
+      row.name,
+      annualRevenue(revenue),
+      row.record.v.address || row.hq,
+    ].join(' · ')
   const cities = unique(items.map((p) => p.location.city))
   const countries = unique(items.map((p) => p.row.hq))
   return (
@@ -126,12 +161,23 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
   const [hover, highlight] = useState('')
   const points = useMemo(
     () =>
-      rows.flatMap((row) => {
-        const location = row.record.location
-        if (!location) return []
-        const [x, y] = projection([location.lng, location.lat])!
-        return [{ row, location, x, y }]
-      }),
+      rows
+        .flatMap((row) => {
+          const location = row.record.location
+          if (!location) return []
+          const [x, y] = projection([location.lng, location.lat])!
+          return [
+            {
+              row,
+              location,
+              x,
+              y,
+              revenue: revenueMillions(row.record.v.revenue),
+            },
+          ]
+        })
+        // Draw smaller pins last so large neighbors do not cover them.
+        .sort((a, b) => (b.revenue ?? -1) - (a.revenue ?? -1)),
     [rows],
   )
   const { w, h } = size
@@ -291,7 +337,7 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
                 )}
                 {groups.map(({ x, y, items }) => {
                   const [left, top] = transform.apply([x, y])
-                  const { row, location } = items[0]
+                  const { row, location, revenue } = items[0]
                   const single = items.length === 1
                   const label = describe(items)
                   const selected = items.some((p) =>
@@ -303,7 +349,7 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
                     <button
                       key={row.id}
                       type="button"
-                      style={{ left, top }}
+                      style={{ left, top, ...(single && pinSize(revenue)) }}
                       title={label}
                       aria-label={label}
                       data-count={items.length}
@@ -326,10 +372,17 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
                       }
                     >
                       {single ? null : items.length}
-                      {single &&
-                        (hot || (selected && selection.length === 1)) && (
-                          <span>{row.name}</span>
-                        )}
+                      {single && (
+                        <span
+                          className={
+                            hot || (selected && selection.length === 1)
+                              ? 'showLabel'
+                              : ''
+                          }
+                        >
+                          {row.name} · {revenueLabel(revenue)}
+                        </span>
+                      )}
                     </button>
                   )
                 })}
@@ -439,6 +492,11 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
                   )}
                   {(selection.length > 0 || rows.length === 1 || !p) && (
                     <div className="hqAddress">
+                      <div className="hqRevenue">
+                        {annualRevenue(
+                          p ? p.revenue : revenueMillions(row.record.v.revenue),
+                        )}
+                      </div>
                       {row.record.v.address || 'No headquarters address'}
                       {loc?.precision === 'coordinates' && (
                         <div className="hqCoords">
@@ -482,6 +540,15 @@ function HeadquartersMap({ rows }: { rows: Result[] }) {
         </aside>
       </div>
       <div className="mapLegend">
+        <div className="revenueLegend">
+          <b>Annual revenue (USD)</b>
+          {revenueExamples.map((amount) => (
+            <span key={amount ?? 'na'}>
+              <i className="exampleStreet" style={pinSize(amount)} />
+              {revenueLabel(amount)}
+            </span>
+          ))}
+        </div>
         {groupPins && (
           <span>
             <i className="exampleCluster">3</i> Nearby companies

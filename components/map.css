@@ -1,4 +1,5 @@
 .mapPanel {
+  --pin-scale: 1;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -112,8 +113,6 @@
   z-index: 1;
 }
 .hqPin.single {
-  width: 16px;
-  height: 16px;
   background: #068777;
   box-shadow:
     0 1px 4px #12325c55,
@@ -166,6 +165,21 @@
 }
 .mapLegend span {
   gap: 8px;
+}
+.revenueLegend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.revenueLegend b,
+.hqRevenue {
+  font-weight: 600;
+  color: var(--ink);
+}
+.hqRevenue {
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
 }
 .mapLegend i {
   border-radius: 50%;
@@ -346,8 +360,6 @@
   cursor: pointer;
 }
 .hqPin.single.compact {
-  width: 11px;
-  height: 11px;
   border-width: 1.5px;
   box-shadow: 0 1px 3px #12325c44;
 }
@@ -361,12 +373,9 @@
     0 0 0 6px #237eff38,
     0 2px 5px #12325c44;
 }
-.hqPin.single.selected:not(.compact) {
-  width: 21px;
-  height: 21px;
-  border-width: 3px;
-}
 .hqPin.single span {
+  display: none;
+  width: max-content;
   top: auto;
   bottom: calc(100% + 9px);
   max-width: min(55vw, 280px);
@@ -376,6 +385,10 @@
   padding: 6px 10px;
   font-size: 12px;
   box-shadow: 0 2px 9px #17305026;
+}
+.hqPin.single:is(:hover, :focus-visible) span,
+.hqPin.single span.showLabel {
+  display: block;
 }
 .hqCoords {
   color: var(--ink);
@@ -405,14 +418,21 @@
   box-shadow: 0 1px 5px #12325c1c;
 }
 @media (max-width: 600px) {
+  .mapPanel {
+    --pin-scale: 0.8;
+  }
+  .revenueLegend {
+    gap: 5px 10px;
+  }
+  .revenueLegend b {
+    width: 100%;
+  }
   .pinGrouping {
     order: 1;
     margin: 4px 0 0;
     width: 100%;
   }
   .hqPin.single.compact {
-    width: 8px;
-    height: 8px;
     border-width: 1px;
   }
 }
