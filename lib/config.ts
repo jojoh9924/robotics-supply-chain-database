@@ -5,7 +5,6 @@ export const columns = {
   product: 'Products / components',
   why: 'Why it matters',
   count: 'Connections',
-  date: 'Last checked',
 }
 export type Column = keyof typeof columns
 export const defaults = { sort: 'name', hidden: [] as string[] }
