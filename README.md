@@ -11,7 +11,7 @@ npm ci
 npm run local
 ```
 
-Open [http://127.0.0.1:3000](http://127.0.0.1:3000). The app loads the dated snapshot in `data/research.json` automatically. No Google account or configuration is required. Keep the terminal open while using the app.
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). The app loads the dated snapshot in `data/research.json` automatically. Keep the terminal open while using the app.
 
 ## Use a different data source (optional)
 
