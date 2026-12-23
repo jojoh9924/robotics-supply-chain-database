@@ -1,5 +1,5 @@
 {
-  "snapshot": "2026-12-23T15:51:05.401Z",
+  "snapshot": "2026-12-23T15:58:16.527Z",
   "limited": [
     "C001",
     "C003",
@@ -5018,6 +5018,66 @@
         "make": "mixed",
         "scope": "Integrated the joint model and dataset release into LeRobot with Scale AI.",
         "sources": "E320"
+      },
+      {
+        "role": "P361",
+        "company": "C060",
+        "product": "Axia80 force/torque sensor",
+        "layer": "L12",
+        "category": "L12-08",
+        "make": "unknown",
+        "scope": "ATI reports UR+ certification for the Axia80 interface on Universal Robots arms.",
+        "sources": "E215"
+      },
+      {
+        "role": "P362",
+        "company": "C061",
+        "product": "SensONE T80 force/torque sensor kit",
+        "layer": "L12",
+        "category": "L12-08",
+        "make": "unknown",
+        "scope": "Bota offers a wrist sensor kit for UR20 and UR30 arms. Standard fitment is unconfirmed.",
+        "sources": "E216"
+      },
+      {
+        "role": "P363",
+        "company": "C062",
+        "product": "RG2 electric gripper",
+        "layer": "L08",
+        "category": "L08-01",
+        "make": "unknown",
+        "scope": "FT-Produktion uses two OnRobot RG2 grippers on a UR arm to load and unload machined parts.",
+        "sources": "E217"
+      },
+      {
+        "role": "P364",
+        "company": "C063",
+        "product": "KWR75A force/torque sensor",
+        "layer": "L12",
+        "category": "L12-08",
+        "make": "unknown",
+        "scope": "Researchers used a KWR75A on a UR5 arm to measure probe contact forces.",
+        "sources": "E218"
+      },
+      {
+        "role": "P365",
+        "company": "C064",
+        "product": "Six-axis wrist force sensor",
+        "layer": "L12",
+        "category": "L12-08",
+        "make": "unknown",
+        "scope": "Keli reports wrist sensor trials on a 博特勒 humanoid at Zeekr. Production orders are unconfirmed.",
+        "sources": "E219"
+      },
+      {
+        "role": "P366",
+        "company": "C065",
+        "product": "Six-axis force sensor for grinding",
+        "layer": "L12",
+        "category": "L12-08",
+        "make": "unknown",
+        "scope": "Link-Touch describes a KUKA arm using six-axis feedback to control grinding pressure on curved housings.",
+        "sources": "E220"
       }
     ],
     "Layers": [
@@ -11929,7 +11989,7 @@
         "locator": "Axia80 UR+ certification",
         "finding": "ATI documented UR+ certification and an integrated force sensor interface for UR arms.",
         "limits": "Covers Axia80. No Axia90 approval or purchase order inferred.",
-        "linked": "C004, C060, R069",
+        "linked": "C004, C060, R069, P361",
         "accessed": "2026-12-21",
         "url": "https://www.ati-ia.com/company/NewsArticle2.aspx?id=1253144971"
       },
@@ -11939,7 +11999,7 @@
         "locator": "SensONE kit, product description",
         "finding": "Bota offers a SensONE T80 kit with URCap and cabling for UR20 and UR30.",
         "limits": "No evidence of standard fitment or of PixONE T60 use.",
-        "linked": "C004, C061, R070, R071",
+        "linked": "C004, C061, R070, R071, P362",
         "accessed": "2026-12-21",
         "url": "https://shop.botasys.com/shop/universal-robots-ur20-30-sensone-kit-1905"
       },
@@ -11949,7 +12009,7 @@
         "locator": "FT-Produktion case study, machine tending cell",
         "finding": "A UR arm carries two OnRobot RG2 grippers for loading and unloading machined parts.",
         "limits": "The page uses both UR5 and UR5e. The gripper pairing is clear.",
-        "linked": "C004, C062, R072",
+        "linked": "C004, C062, R072, P363",
         "accessed": "2026-12-21",
         "url": "https://www.universal-robots.com/case-stories/ft-produktion/"
       },
@@ -11959,7 +12019,7 @@
         "locator": "Force–vision measurement system, Fig. 1 and apparatus description",
         "finding": "Researchers combined a UR5 and Kunwei KWR75A to measure probe contact forces.",
         "limits": "One research setup. No production order reported.",
-        "linked": "C004, C063, R073",
+        "linked": "C004, C063, R073, P364",
         "published": "2026-09-24",
         "accessed": "2026-12-21",
         "url": "https://www.mdpi.com/2313-7673/11/10/691"
@@ -11970,7 +12030,7 @@
         "locator": "Zeekr factory test, wrist instrumentation",
         "finding": "Keli reports six-axis wrist sensing on a 博特勒 humanoid undergoing pre-deployment testing.",
         "limits": "Zeekr hosted the trial. It is not identified as a direct sensor buyer.",
-        "linked": "C064, C149, R074",
+        "linked": "C064, C149, R074, P365",
         "published": "2026-01-22",
         "accessed": "2026-12-21",
         "url": "https://kelichina.com/news/keli_news/2757.html"
@@ -11981,7 +12041,7 @@
         "locator": "KUKA curved-surface grinding case",
         "finding": "The application uses six-axis feedback to adjust pressure while grinding curved housings.",
         "limits": "No robot revision, orders or installed base disclosed.",
-        "linked": "C065, C128, R075",
+        "linked": "C065, C128, R075, P366",
         "accessed": "2026-12-21",
         "url": "https://en.link-touch.com/newsinfo/9089883.html"
       },
