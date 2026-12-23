@@ -23,6 +23,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react'
 import { supplyChain, type ChainEntry } from '@/lib/supply-chain'
+import { FilterChips, FilterMenu } from './Directory'
 import { useApp } from './shared'
 import styles from './supply-chain.module.css'
 
@@ -214,8 +215,8 @@ function Members({
 }
 
 export default function SupplyChain() {
-  const { db, set } = useApp()
-  const chain = useMemo(() => supplyChain(db), [db])
+  const { db, s, set } = useApp()
+  const chain = useMemo(() => supplyChain(db, s.hq), [db, s.hq])
   const { groups, layers, companies, unassigned, memberships, peak } = chain
   const [selection, select] = useState('')
   const [highlighted, mark] = useState('')
@@ -283,7 +284,7 @@ export default function SupplyChain() {
           <h2>Supply chain overview</h2>
           <p>Select a group or layer to see its companies.</p>
         </div>
-        <div className={styles.stats}>
+        <div className={styles.stats} aria-live="polite">
           <span>
             <b>{groups.length}</b> groups
           </span>
@@ -291,18 +292,20 @@ export default function SupplyChain() {
             <b>{layers.length}</b> layers
           </span>
           <span>
-            <b>{mapped}</b> companies mapped
+            <b>{mapped}</b> {mapped === 1 ? 'company' : 'companies'} mapped
           </span>
-        </div>
-        <div className={styles.actions}>
           {!!unassigned.companies.length && (
             <button onClick={() => select(unassigned.key)}>
               {unassigned.companies.length} unassigned{' '}
               <ChevronRight size={15} />
             </button>
           )}
-          <ChainSearch chain={chain} select={select} highlight={highlight} />
         </div>
+        <div className={styles.actions}>
+          <ChainSearch chain={chain} select={select} highlight={highlight} />
+          <FilterMenu field="hq" />
+        </div>
+        <FilterChips fields={['hq']} onClear={() => set({ hq: '' })} />
       </div>
       {chosen && active && (
         <div className={styles.focus}>

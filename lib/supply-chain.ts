@@ -8,9 +8,11 @@ export type ChainEntry = {
   companies: Company[]
 }
 
-export function supplyChain(db: Research) {
+export function supplyChain(db: Research, hq = '') {
   // Preserve workbook order and include layers with no recorded companies.
-  const companies = [...db.all].sort((a, b) => a.name.localeCompare(b.name))
+  const companies = db
+    .results({ hq })
+    .sort((a, b) => a.name.localeCompare(b.name))
   const memberships = new Map(
     companies.map((c) => [
       c.id,

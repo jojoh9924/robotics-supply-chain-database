@@ -287,7 +287,7 @@ select:hover {
 .toolbar {
   padding: 13px 15px;
 }
-.tools .btn.filtered {
+.btn.filtered {
   color: var(--blue);
   border-color: #aac8fa;
   background: #edf4ff;

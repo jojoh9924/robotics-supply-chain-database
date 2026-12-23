@@ -85,6 +85,31 @@ test('supply chain groups count distinct Core companies across roles and layers'
   assert.equal(read().unassigned.companies.length, 0)
 })
 
+test('HQ selections filter supply chain members and counts while keeping empty layers', () => {
+  const { grids, add } = fixture()
+  add('Companies', { company: 'J', name: 'Tokyo', decision: 'Core', hq: 'Japan' })
+  add('Companies', { company: 'U', name: 'Unknown', decision: 'Core' })
+  add('Layers', { layer: 'A', group: 'Parts' })
+  add('Layers', { layer: 'B', group: 'Parts' })
+  add('Roles', { role: '1', company: 'X', layer: 'A' })
+  add('Roles', { role: '2', company: 'J', layer: 'A' })
+  add('Roles', { role: '3', company: 'J', layer: 'B' })
+  const db = research(project(parse(grids)))
+  const us = supplyChain(db, 'United States')
+  assert.deepEqual(us.companies.map((c) => c.id), ['X'])
+  assert.deepEqual(us.layers.map((l) => l.companies.length), [1, 0])
+  assert.equal(us.peak, 1)
+  assert.equal(us.memberships.has('J'), false)
+  const both = supplyChain(db, 'United States|Japan')
+  assert.equal(both.groups[0].companies.length, 2)
+  assert.equal(both.peak, 2)
+  assert.equal(both.unassigned.companies.length, 0)
+  const unknown = supplyChain(db, 'Unknown')
+  assert.equal(unknown.unassigned.companies[0].id, 'U')
+  assert.equal(unknown.peak, 1)
+  assert.equal(supplyChain(db, '').companies.length, 3)
+})
+
 test('annual revenue ranges include lower bounds and separate zero from missing data', () => {
   const { grids, add } = fixture()
   for (const revenue of [

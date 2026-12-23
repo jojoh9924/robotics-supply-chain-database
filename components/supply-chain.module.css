@@ -60,15 +60,23 @@
   padding-left: 12px;
 }
 .actions {
-  gap: 16px;
+  gap: 10px;
 }
 .actions > button {
+  flex: none;
+}
+.tools :global(.chips) {
+  width: 100%;
+  margin-top: 0;
+  order: 2;
+}
+.stats > button {
   font-weight: 530;
   gap: 4px;
   color: #4f627e;
   white-space: nowrap;
 }
-.actions > button:hover {
+.stats > button:hover {
   color: var(--blue);
 }
 .search {
@@ -419,7 +427,7 @@
     padding-left: 8px;
   }
 }
-@media (max-width: 1160px) {
+@media (max-width: 1300px) {
   .stats {
     order: 1;
     width: 100%;
@@ -434,7 +442,6 @@
     width: 100%;
     justify-content: space-between;
     gap: 9px;
-    flex-direction: row-reverse;
   }
   .actions .search {
     flex: 1;
@@ -466,11 +473,18 @@
     font-size: 17px;
   }
   .actions,
+  .actions > button,
   .tools p,
   .search input[type='search'],
   .stats,
   .stats b {
     font-size: 12px;
+  }
+  .actions > button {
+    padding: 0 8px;
+  }
+  .actions .search {
+    max-width: none;
   }
   .stats {
     gap: 5px;

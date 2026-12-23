@@ -139,6 +139,71 @@ function Picker({
     </div>
   )
 }
+export function FilterMenu({ field }: { field: Filter }) {
+  const { s } = useApp()
+  return (
+    <Menu
+      trigger={
+        <Button
+          className={s[field] ? 'filtered' : undefined}
+          aria-label={filters[field]}
+        >
+          {field === 'revenue' ? (
+            <span>
+              <span className="annualPrefix">Annual </span>revenue
+            </span>
+          ) : (
+            filters[field]
+          )}
+          <ChevronDown />
+        </Button>
+      }
+    >
+      <Picker
+        fields={[field]}
+        searchLabel={
+          field === 'hq' || field === 'revenue'
+            ? undefined
+            : 'Find a ' + filters[field].toLowerCase()
+        }
+      />
+    </Menu>
+  )
+}
+
+export function FilterChips({
+  fields,
+  onClear,
+  showClear = false,
+}: {
+  fields: Filter[]
+  onClear: () => void
+  showClear?: boolean
+}) {
+  const { db, s } = useApp()
+  const toggle = useToggleFilter()
+  const chips = fields.flatMap((k) => list(s[k]).map((value) => ({ k, value })))
+  if (!chips.length && !showClear) return null
+  return (
+    <div className="chips">
+      {chips.map(({ k, value }) => (
+        <button
+          className="chip"
+          key={k + value}
+          onClick={() => toggle(k, value)}
+        >
+          {k === 'revenue' && 'Revenue · '}
+          {db.title(k, value)}
+          <X size={13} />
+        </button>
+      ))}
+      <button className="link" onClick={onClear}>
+        Clear all
+      </button>
+    </div>
+  )
+}
+
 export function FilterBar({
   total,
   showColumns = true,
@@ -147,8 +212,6 @@ export function FilterBar({
   showColumns?: boolean
 }) {
   const { db, s, set } = useApp()
-  const toggle = useToggleFilter()
-  const chips = keys.flatMap((k) => list(s[k]).map((value) => ({ k, value })))
   const hidden = list(s.hide || defaults.hidden.join('|'))
   return (
     <div className={showColumns ? 'panel toolbar' : 'panel toolbar mapToolbar'}>
@@ -168,33 +231,7 @@ export function FilterBar({
           />
         </label>
         {directoryFilters.map((field) => (
-          <Menu
-            key={field}
-            trigger={
-              <Button
-                className={s[field] ? 'filtered' : undefined}
-                aria-label={filters[field]}
-              >
-                {field === 'revenue' ? (
-                  <span>
-                    <span className="annualPrefix">Annual </span>revenue
-                  </span>
-                ) : (
-                  filters[field]
-                )}
-                <ChevronDown />
-              </Button>
-            }
-          >
-            <Picker
-              fields={[field]}
-              searchLabel={
-                field === 'hq' || field === 'revenue'
-                  ? undefined
-                  : 'Find a ' + filters[field].toLowerCase()
-              }
-            />
-          </Menu>
+          <FilterMenu key={field} field={field} />
         ))}
         <Menu
           trigger={
@@ -244,24 +281,7 @@ export function FilterBar({
           </Menu>
         )}
       </div>
-      {(chips.length > 0 || s.q) && (
-        <div className="chips">
-          {chips.map(({ k, value }) => (
-            <button
-              className="chip"
-              key={k + value}
-              onClick={() => toggle(k, value)}
-            >
-              {k === 'revenue' && 'Revenue · '}
-              {db.title(k, value)}
-              <X size={13} />
-            </button>
-          ))}
-          <button className="link" onClick={() => set(clear)}>
-            Clear all
-          </button>
-        </div>
-      )}
+      <FilterChips fields={keys} showClear={!!s.q} onClear={() => set(clear)} />
     </div>
   )
 }
