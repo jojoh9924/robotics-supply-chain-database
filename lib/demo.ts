@@ -2,7 +2,7 @@ import { parse } from './adapter'
 import { story } from './config'
 import { fields, label, tabs, type Row, type Tab } from './schema'
 
-// Fictional records for a local checkout with no research source.
+// Fictional records for development and regression tests.
 export function demo() {
   const records: Record<Tab, Row['v'][]> = {
     Companies: [],

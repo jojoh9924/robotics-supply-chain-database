@@ -10,6 +10,7 @@
     "start": "next start",
     "lint": "eslint app lib components tests",
     "test": "tsx --test tests/*.test.ts",
+    "snapshot": "tsx scripts/snapshot.ts",
     "validate": "tsx scripts/validate.ts",
     "geocode": "tsx scripts/geocode.ts"
   },

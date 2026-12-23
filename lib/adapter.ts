@@ -23,6 +23,8 @@ export type Grid = {
   links?: string[][]
 }
 export type Loaded = {
+  // Public snapshots omit relationships with hidden companies.
+  limited?: string[]
   book: Book
   issues: Issue[]
   meta: Record<Tab, Meta>
@@ -181,14 +183,16 @@ export function project(data: Loaded, analyst = false): Data {
       (r) => eligible.has(r.v.from) && eligible.has(r.v.to),
     ),
   }
-  const limited = unique(
-    book.Relationships.flatMap(({ v }) =>
-      [v.from, v.to].filter(
-        (id) =>
-          eligible.has(id) && (!eligible.has(v.from) || !eligible.has(v.to)),
+  const limited =
+    data.limited ??
+    unique(
+      book.Relationships.flatMap(({ v }) =>
+        [v.from, v.to].filter(
+          (id) =>
+            eligible.has(id) && (!eligible.has(v.from) || !eligible.has(v.to)),
+        ),
       ),
-    ),
-  )
+    )
   const refs = new Set(
     [
       ...companies,

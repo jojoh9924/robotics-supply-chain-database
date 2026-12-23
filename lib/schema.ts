@@ -30,7 +30,8 @@ export const aliases: Record<string, string> = {
   sites: 'Production sites|Production locations|Manufacturing sites',
   decision: 'Decision|Company decision',
   exposure: 'Robotics exposure|Exposure',
-  industryRole: 'Role in the robotics industry|Role in the robotics supply chain',
+  industryRole:
+    'Role in the robotics industry|Role in the robotics supply chain',
   why: 'Why it matters|Strategic relevance',
   scenario:
     'Six-month disruption scenario|6 month disruption scenario|6m disruption|6-month disruption|Six month disruption|6 month scenario',
@@ -43,7 +44,8 @@ export const aliases: Record<string, string> = {
   scope: 'Role and scope|Scope and limits|Scope|Scope notes|Geographic scope',
   group: 'Group|Group name|Layer group|Supply chain group',
   layerName: 'Layer|Layer name|Supply chain layer',
-  categoryName: 'Subcategory|Category|Category name|Subcategory name',
+  categoryName:
+    'Subcategory|Component type|Category|Category name|Subcategory name',
   screen: 'Screening decision|Category decision|Decision',
   from: 'From ID|From company ID',
   to: 'To ID|To company ID',

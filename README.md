@@ -11,9 +11,9 @@ npm ci
 npm run local
 ```
 
-Open [http://127.0.0.1:3000](http://127.0.0.1:3000). The app starts with demo data. Keep the terminal open while using the app.
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). The app loads the dated snapshot in `data/research.json` automatically. No Google account or configuration is required. Keep the terminal open while using the app.
 
-## Connect your data (optional)
+## Use a different data source (optional)
 
 Press **Ctrl+C** to stop the server. Choose one source.
 
@@ -26,4 +26,6 @@ Press **Ctrl+C** to stop the server. Choose one source.
 
 - **Excel** — Save the workbook as `private/research.xlsx` in the project folder. Create the `private` folder if needed.
 
-Run `npm run local` again and reload the page. Check the header for **Live** (Google Sheets) or **Snapshot** (Excel).
+Restart with `npm run local`. Google Sheets takes priority over Excel, and Excel takes priority over the bundled snapshot.
+
+To get a newer bundled snapshot, run `git pull` and select **Refresh data**.

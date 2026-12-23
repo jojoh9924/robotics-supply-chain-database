@@ -1,3 +1,4 @@
+import { readBundle } from './bundle'
 import { readSharedSheet } from './shared-sheet'
 import { existsSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
@@ -58,17 +59,17 @@ function gridsFrom(workbook: Workbook) {
 
 const workbookPath = () => process.env.WORKBOOK_PATH || 'private/research.xlsx'
 
-// Choose only at startup. A failed research read must never switch to demo data.
-const localDemo =
-  process.env.NODE_ENV === 'development' &&
-  !process.env.GOOGLE_SHEET_ID &&
-  !process.env.WORKBOOK_PATH &&
-  !existsSync(workbookPath())
+// Choose the source at startup. A failed live or private read must not silently
+// switch the app to the bundled dataset.
+const hasLocalWorkbook = existsSync(workbookPath())
 
 export async function load() {
   const id = sheetId()
-  if (!id && localDemo) return (await import('./demo')).demo()
-  if (!id) return snapshot(workbookPath())
+  if (!id) {
+    if (process.env.WORKBOOK_PATH || hasLocalWorkbook)
+      return snapshot(workbookPath())
+    return readBundle()
+  }
   try {
     const access = process.env.GOOGLE_SHEETS_ACCESS || 'api'
     if (access === 'api') return await readApi(id)
