@@ -247,6 +247,25 @@ test(
   },
 )
 
+test('component filters display names and keep IDs for matching companies', () => {
+  const { grids, add } = fixture()
+  add('Categories', {
+    category: 'L12-03',
+    layer: 'L12',
+    categoryName: 'LiDAR',
+  })
+  add('Roles', { role: 'R1', company: 'X', category: 'L12-03' })
+  const headers = grids.find((g) => g.name === 'Categories')!.rows[4]
+  const column = headers.indexOf(label('categoryName'))
+  for (const header of ['Component type', 'Component name', 'Subcategory']) {
+    headers[column] = header
+    const db = research(project(parse(grids, 'Live')))
+    assert.deepEqual(db.options('category'), ['L12-03'])
+    assert.equal(db.title('category', 'L12-03'), 'LiDAR')
+    assert.equal(db.results({ category: 'L12-03', q: 'lidar' })[0].id, 'X')
+  }
+})
+
 test('group, layer and subcategory work separately and narrow dependent choices', () => {
   const { grids, add } = fixture()
   for (const [group, layer, category] of [

@@ -45,7 +45,7 @@ export const aliases: Record<string, string> = {
   group: 'Group|Group name|Layer group|Supply chain group',
   layerName: 'Layer|Layer name|Supply chain layer',
   categoryName:
-    'Subcategory|Component type|Category|Category name|Subcategory name',
+    'Component type|Component name|Subcategory|Category|Category name|Subcategory name',
   screen: 'Screening decision|Category decision|Decision',
   from: 'From ID|From company ID',
   to: 'To ID|To company ID',
